@@ -8,7 +8,12 @@ import {
   shareReplay,
   switchMap,
 } from 'rxjs/operators';
-import { HazardType, KyhStore, ExposureLevel } from '../store/kyh.store';
+import {
+  HazardType,
+  KyhStore,
+  ExposureLevel,
+  HazardExposureLevel,
+} from '../store/kyh.store';
 import { HazardsService } from './hazards.service';
 
 @Injectable({
@@ -16,6 +21,7 @@ import { HazardsService } from './hazards.service';
 })
 export class KyhService {
   criticalFacilities$: Observable<FeatureCollection>;
+  private levelsByPoint = new Map<string, HazardExposureLevel>();
 
   constructor(
     private gaService: GoogleAnalyticsService,
@@ -34,6 +40,19 @@ export class KyhService {
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
       shareReplay(1)
     );
+  }
+
+  /** The pin. It drives the hazard levels; `currentCoords` only moves the map. */
+  get center(): { lng: number; lat: number } {
+    return this.kyhStore.state.center;
+  }
+
+  /** The hazard levels last loaded for a point, if any. */
+  levelsAt(point: {
+    lat: number;
+    lng: number;
+  }): HazardExposureLevel | undefined {
+    return this.levelsByPoint.get(this._pointKey(point));
   }
 
   getCriticalFacilities$(): Observable<FeatureCollection> {
@@ -108,6 +127,9 @@ export class KyhService {
     const exposureLevels = await this.hazardsService
       .assess(payload)
       .toPromise();
+    // Keep the levels with the point they were loaded for, so the Ask tab can
+    // compare two places after the pin moves.
+    this.levelsByPoint.set(this._pointKey(payload.coords), exposureLevels);
     this.kyhStore.patch(
       {
         isLoading: false,
@@ -169,5 +191,10 @@ export class KyhService {
     };
 
     return `${tilesetNames['flood']},${tilesetNames['landslide']},${tilesetNames['storm-surge']}`;
+  }
+
+  /** The same key for two points less than about 10 cm apart. */
+  private _pointKey({ lat, lng }: { lat: number; lng: number }): string {
+    return `${lat.toFixed(6)},${lng.toFixed(6)}`;
   }
 }

@@ -1,7 +1,9 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { KatataganService } from '@core/services/katatagan.service';
 import { KyhService } from '@features/know-your-hazards/services/kyh.service';
-import { Observable, Subscription } from 'rxjs';
+import { combineLatest, Observable, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
 
 export type SidebarTab = 'ask' | 'nearby' | 'about';
 
@@ -24,9 +26,11 @@ export class BaseComponent implements OnInit, OnDestroy {
   ];
   activeTab: SidebarTab = 'nearby';
   private routeSub?: Subscription;
+  private placeSub?: Subscription;
 
   constructor(
     private kyhService: KyhService,
+    private katataganService: KatataganService,
     private router: Router,
     private route: ActivatedRoute
   ) {}
@@ -44,10 +48,37 @@ export class BaseComponent implements OnInit, OnDestroy {
         this.activeTab = tab as SidebarTab;
       }
     });
+
+    this.trackPlaceChanges();
   }
 
   ngOnDestroy(): void {
     this.routeSub?.unsubscribe();
+    this.placeSub?.unsubscribe();
+  }
+
+  /**
+   * Tells the Ask Katatagan conversation where the pin is, so a move adds a
+   * divider there. A search or a pin drop sets the place name and the pin in
+   * separate steps, so those steps are joined into one move first.
+   */
+  private trackPlaceChanges(): void {
+    this.placeSub = combineLatest([
+      this.kyhService.center$,
+      this.kyhService.currentLocation$,
+    ])
+      .pipe(
+        debounceTime(0),
+        map(([{ lat, lng }, label]) => ({
+          lat,
+          lng,
+          label: label || undefined,
+        })),
+        distinctUntilChanged(
+          (a, b) => a.lat === b.lat && a.lng === b.lng && a.label === b.label
+        )
+      )
+      .subscribe((place) => this.katataganService.changePlace(place));
   }
 
   selectTab(tab: SidebarTab): void {

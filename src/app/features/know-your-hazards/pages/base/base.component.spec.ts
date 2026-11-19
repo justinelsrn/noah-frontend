@@ -6,8 +6,9 @@ import {
   ParamMap,
   Router,
 } from '@angular/router';
+import { KatataganService } from '@core/services/katatagan.service';
 import { KyhService } from '@features/know-your-hazards/services/kyh.service';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { BaseComponent } from './base.component';
 
@@ -15,17 +16,34 @@ describe('BaseComponent', () => {
   let component: BaseComponent;
   let fixture: ComponentFixture<BaseComponent>;
   let queryParams: BehaviorSubject<ParamMap>;
+  let center: BehaviorSubject<{ lat: number; lng: number }>;
+  let placeName: BehaviorSubject<string>;
+  let katataganService: jasmine.SpyObj<KatataganService>;
 
   const el = (selector: string): HTMLElement =>
     fixture.nativeElement.querySelector(selector);
+  const nextTask = () => new Promise((resolve) => setTimeout(resolve));
 
   beforeEach(async () => {
     queryParams = new BehaviorSubject(convertToParamMap({}));
+    center = new BehaviorSubject({ lat: 14.6551, lng: 121.0687 });
+    placeName = new BehaviorSubject('Magsaysay Ave');
+    katataganService = jasmine.createSpyObj<KatataganService>(
+      'KatataganService',
+      ['changePlace']
+    );
 
     await TestBed.configureTestingModule({
       declarations: [BaseComponent],
       providers: [
-        { provide: KyhService, useValue: { currentLocation$: of('') } },
+        {
+          provide: KyhService,
+          useValue: {
+            center$: center.asObservable(),
+            currentLocation$: placeName.asObservable(),
+          },
+        },
+        { provide: KatataganService, useValue: katataganService },
         {
           provide: Router,
           useValue: {
@@ -86,5 +104,37 @@ describe('BaseComponent', () => {
 
     component.onTabKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     expect(component.activeTab).toBe('about');
+  });
+
+  it('tells the conversation about each move of the pin once', async () => {
+    await nextTask();
+    expect(katataganService.changePlace).toHaveBeenCalledOnceWith({
+      lat: 14.6551,
+      lng: 121.0687,
+      label: 'Magsaysay Ave',
+    });
+    katataganService.changePlace.calls.reset();
+
+    // A pin drop sets the pin, then the place name.
+    center.next({ lat: 14.65704, lng: 121.07214 });
+    placeName.next('F. Agoncillo St');
+    await nextTask();
+
+    expect(katataganService.changePlace).toHaveBeenCalledOnceWith({
+      lat: 14.65704,
+      lng: 121.07214,
+      label: 'F. Agoncillo St',
+    });
+  });
+
+  it('stops following the pin when the page closes', async () => {
+    await nextTask();
+    katataganService.changePlace.calls.reset();
+
+    fixture.destroy();
+    center.next({ lat: 14.65704, lng: 121.07214 });
+    await nextTask();
+
+    expect(katataganService.changePlace).not.toHaveBeenCalled();
   });
 });

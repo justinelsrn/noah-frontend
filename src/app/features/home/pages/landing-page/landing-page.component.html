@@ -14,12 +14,16 @@
         mx-auto
         h-full
         flex flex-col
-        justify-center
         items-center
         p-2
+        pt-20
+        md:pt-24
+        overflow-y-auto
       "
     >
-      <div class="w-full max-w-lg mx-auto px-4 md:px-0">
+      <!-- The top padding clears the fixed navigation bar. m-auto centres the card
+           in the space below it, and lets it scroll on short screens. -->
+      <div class="w-full max-w-lg m-auto px-4 md:px-0">
         <!-- Outer Form -->
         <form class="p-4 md:p-6 bg-white w-full rounded-lg shadow-xl">
           <div class="text-center pt-3 md:pt-5">
@@ -35,15 +39,89 @@
 
           <!-- Search Component -->
           <div class="mt-3 md:mt-4 flex justify-center">
-            <div class="w-full md:w-96">
+            <div class="w-full">
               <div class="pb-1 md:pb-2 px-1 md:px-2">
                 <noah-search
+                  #search
                   [searchTerm]="searchTerm"
+                  [askEnabled]="true"
                   (selectPlace)="selectPlace($event)"
+                  (ask)="askKatatagan($event)"
                   class="visible"
                 ></noah-search>
               </div>
             </div>
+          </div>
+
+          <!-- Try asking: sample questions for Katatagan -->
+          <div class="mt-2 px-1 md:px-2" data-testid="try-asking">
+            <div class="flex items-center">
+              <h2
+                id="try-asking-label"
+                class="
+                  text-xs
+                  font-extrabold
+                  tracking-wide
+                  uppercase
+                  text-gray-600
+                "
+              >
+                Try asking
+              </h2>
+              <span
+                class="
+                  ml-2
+                  px-2
+                  rounded-full
+                  bg-blue-100
+                  text-xs
+                  font-extrabold
+                  text-blue-700
+                "
+                >BETA</span
+              >
+            </div>
+            <ul
+              aria-labelledby="try-asking-label"
+              class="
+                try-asking-list
+                mt-1
+                flex flex-nowrap
+                sm:flex-wrap
+                overflow-x-auto
+                list-none
+              "
+            >
+              <li
+                *ngFor="let question of sampleQuestions"
+                class="flex-none sm:flex-initial mr-2 py-1"
+              >
+                <button
+                  type="button"
+                  data-testid="sample-question"
+                  [disabled]="locating"
+                  (click)="search.askQuestion(question)"
+                  class="
+                    px-3
+                    py-1.5
+                    border border-gray-300
+                    rounded-3xl
+                    bg-white
+                    text-sm text-left text-gray-700
+                    disabled:opacity-50 disabled:cursor-wait
+                    whitespace-nowrap
+                    sm:whitespace-normal
+                    hover:bg-gray-100 hover:text-gray-900
+                    focus:outline-none focus:ring-2 focus:ring-primary
+                    transition
+                    duration-300
+                    ease-in-out
+                  "
+                >
+                  {{ question }}
+                </button>
+              </li>
+            </ul>
           </div>
 
           <div class="text-center pt-6 md:pt-5">

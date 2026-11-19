@@ -15,9 +15,23 @@
     >
       <div class="pl-3">
         <img
+          *ngIf="!isAskMode"
           class="text-primary h-10 w-10"
           src="assets/icons/pin-location.svg"
         />
+        <svg
+          *ngIf="isAskMode"
+          xmlns="http://www.w3.org/2000/svg"
+          class="text-primary h-10 w-10 p-1.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" />
+        </svg>
       </div>
       <input
         type="search"
@@ -25,7 +39,9 @@
         (focus)="openDropdown()"
         (input)="openDropdown()"
         (keydown)="keydownAction($event)"
-        placeholder="Search Location"
+        #searchInput
+        [placeholder]="placeholder"
+        [attr.aria-label]="askEnabled ? placeholder : null"
         autocomplete="off"
         class="
           rounded-l-full
@@ -39,6 +55,7 @@
         "
       />
       <button
+        *ngIf="!askEnabled"
         type="submit"
         class="
           rounded-full
@@ -59,6 +76,95 @@
           <img class="h-4 w-6" src="assets/icons/search-location.svg" />
         </span>
       </button>
+
+      <!-- SEARCH / ASK SWITCH -->
+      <div
+        *ngIf="askEnabled"
+        role="group"
+        aria-label="Search or ask"
+        data-testid="search-mode-switch"
+        class="flex flex-none items-center bg-gray-100 rounded-full p-0.5 m-1"
+      >
+        <button
+          type="button"
+          data-testid="search-mode-button"
+          aria-label="Search a place"
+          [attr.aria-pressed]="!isAskMode"
+          (click)="setMode('search')"
+          class="
+            flex
+            items-center
+            h-9
+            px-2.5
+            rounded-full
+            text-sm
+            focus:outline-none focus:ring-2 focus:ring-primary
+            transition
+            duration-300
+            ease-in-out
+          "
+          [ngClass]="
+            !isAskMode
+              ? 'bg-primary text-white font-extrabold'
+              : 'text-gray-700 font-bold hover:text-gray-900'
+          "
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <span class="hidden sm:inline ml-1">Search</span>
+        </button>
+        <button
+          type="button"
+          data-testid="ask-mode-button"
+          aria-label="Ask Katatagan a question"
+          [attr.aria-pressed]="isAskMode"
+          (click)="setMode('ask')"
+          class="
+            flex
+            items-center
+            h-9
+            px-2.5
+            rounded-full
+            text-sm
+            focus:outline-none focus:ring-2 focus:ring-primary
+            transition
+            duration-300
+            ease-in-out
+          "
+          [ngClass]="
+            isAskMode
+              ? 'bg-primary text-white font-extrabold'
+              : 'text-gray-700 font-bold hover:text-gray-900'
+          "
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" />
+          </svg>
+          <span class="hidden sm:inline ml-1">Ask</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -79,77 +185,262 @@
     "
     *ngIf="isDropdownOpen"
   >
-    <ng-container *ngIf="loading; else dropdownList">
-      <div tabindex="0">
-        <ul class="list-none">
-          <li
-            class="
-              block
-              w-full
-              px-4
-              py-4
-              font-bold
-              text-sm text-gray-700
-              transition
-              duration-300
-              ease-in-out
-              focus:outline-none
-              group
-              text-center
-            "
-          >
-            Loading...
-          </li>
-        </ul>
-      </div>
-    </ng-container>
-    <ng-template #dropdownList>
+    <!-- ASK MODE -->
+    <ng-container *ngIf="isAskMode; else searchDropdown">
       <div
+        *ngIf="!isSearchQueryEmpty"
         #locationOptions
         tabindex="0"
-        (keydown)="keydownAction($event, 'get-location')"
-        (click)="userFixedLocation()"
+        role="button"
+        data-testid="ask-katatagan-row"
+        (click)="submitQuestion()"
+        (keydown)="keydownAction($event, 'ask')"
         class="
-          block
+          flex
+          items-center
           w-full
           px-4
-          py-4
-          font-bold
-          text-sm
+          py-3
           cursor-pointer
-          text-left text-gray-700
-          hover:bg-gray-100 hover:text-gray-900
-          focus:bg-gray-100 focus:text-gray-900
+          text-left
+          bg-blue-50
+          hover:bg-blue-100
+          focus:bg-blue-100
           transition
           duration-300
           ease-in-out
           focus:outline-none
-          group
         "
       >
-        <img
-          class="w-6 pr-2 inline-block"
-          src="assets/icons/current-location.svg"
-        />
-        <span>Your Current Location</span>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="flex-none mr-3 h-6 w-6 text-primary"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" />
+        </svg>
+        <div class="min-w-0 flex-1">
+          <p class="flex items-center text-sm font-extrabold text-blue-700">
+            Ask Katatagan
+            <span
+              class="
+                ml-2
+                px-2
+                rounded-full
+                bg-blue-100
+                text-xs
+                font-extrabold
+                text-blue-700
+              "
+              >BETA</span
+            >
+          </p>
+          <p class="text-sm text-gray-700 truncate">
+            &ldquo;{{ searchTermCtrl.value }}&rdquo;
+          </p>
+        </div>
+        <span class="flex-none ml-2 text-xs text-gray-600">
+          Press
+          <kbd
+            class="
+              px-1.5
+              py-0.5
+              border border-gray-300
+              rounded
+              bg-white
+              font-sans font-bold
+              text-gray-700
+            "
+            >Enter</kbd
+          >
+        </span>
       </div>
+      <p class="px-4 pt-2 pb-1 text-sm text-gray-600">
+        Uses your current location, or the place you name in the question.
+      </p>
+      <p class="mt-1 px-4 pt-2 border-t border-gray-100 text-xs text-gray-600">
+        Looking for a place instead?
+        <button
+          #locationOptions
+          type="button"
+          data-testid="switch-to-search"
+          (click)="setMode('search')"
+          (keydown)="keydownAction($event, 'switch-to-search')"
+          class="
+            font-bold
+            text-blue-700
+            underline
+            focus:outline-none focus:ring-2 focus:ring-primary
+            rounded
+          "
+        >
+          Switch to Search
+        </button>
+      </p>
+    </ng-container>
 
-      <ng-container *ngIf="isSearchQueryEmpty; else suggestionList">
-        <ng-container *ngIf="history$ | async as history">
+    <ng-template #searchDropdown>
+      <ng-container *ngIf="loading; else dropdownList">
+        <div tabindex="0">
+          <ul class="list-none">
+            <li
+              class="
+                block
+                w-full
+                px-4
+                py-4
+                font-bold
+                text-sm text-gray-700
+                transition
+                duration-300
+                ease-in-out
+                focus:outline-none
+                group
+                text-center
+              "
+            >
+              Loading...
+            </li>
+          </ul>
+        </div>
+      </ng-container>
+      <ng-template #dropdownList>
+        <div
+          #locationOptions
+          tabindex="0"
+          (keydown)="keydownAction($event, 'get-location')"
+          (click)="userFixedLocation()"
+          class="
+            block
+            w-full
+            px-4
+            py-4
+            font-bold
+            text-sm
+            cursor-pointer
+            text-left text-gray-700
+            hover:bg-gray-100 hover:text-gray-900
+            focus:bg-gray-100 focus:text-gray-900
+            transition
+            duration-300
+            ease-in-out
+            focus:outline-none
+            group
+          "
+        >
+          <img
+            class="w-6 pr-2 inline-block"
+            src="assets/icons/current-location.svg"
+          />
+          <span>Your Current Location</span>
+        </div>
+
+        <ng-container *ngIf="isSearchQueryEmpty; else suggestionList">
+          <ng-container *ngIf="history$ | async as history">
+            <div
+              #locationOptions
+              tabindex="0"
+              role="button"
+              data-testid="search-history-item"
+              (click)="pickHistoryEntry(entry)"
+              (keydown)="keydownAction($event, 'select-history', entry)"
+              *ngFor="let entry of history"
+              class="
+                flex
+                items-center
+                w-full
+                px-4
+                py-2
+                cursor-pointer
+                text-left
+                hover:bg-gray-100 hover:text-gray-900
+                transition
+                duration-300
+                ease-in-out
+                focus:outline-none focus:bg-gray-100 focus:text-gray-900
+                group
+              "
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="flex-none mr-2 h-6 w-6 text-gray-900"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" />
+                <path d="M3 3v5h5M12 7v5l3 2" />
+              </svg>
+              <div class="min-w-0 flex-1">
+                <p class="font-bold text-gray-700 text-sm truncate">
+                  {{ entry.name }}
+                </p>
+                <p
+                  *ngIf="entry.address"
+                  class="
+                    text-xs text-gray-700
+                    group-hover:text-gray-600
+                    italic
+                    truncate
+                  "
+                >
+                  {{ entry.address }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="
+                  flex-none
+                  ml-2
+                  p-2
+                  text-gray-700
+                  hover:text-gray-900
+                  focus:outline-none focus:ring-2 focus:ring-primary
+                  rounded-full
+                "
+                data-testid="remove-search-history-item"
+                [attr.aria-label]="
+                  'Remove ' + entry.name + ' from search history'
+                "
+                (keydown)="$event.stopPropagation()"
+                (click)="removeHistoryEntry($event, entry.mapboxId)"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-4 w-4"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  />
+                </svg>
+              </button>
+            </div>
+          </ng-container>
+        </ng-container>
+
+        <ng-template #suggestionList>
           <div
             #locationOptions
             tabindex="0"
-            role="button"
-            data-testid="search-history-item"
-            (click)="pickHistoryEntry(entry)"
-            (keydown)="keydownAction($event, 'select-history', entry)"
-            *ngFor="let entry of history"
+            (click)="pickPlace(place)"
+            (keydown)="keydownAction($event, 'select-option', place)"
+            *ngFor="let place of places$ | async"
             class="
-              flex
-              items-center
+              flex-row
+              block
               w-full
               px-4
-              py-2
+              py-0
               cursor-pointer
               text-left
               hover:bg-gray-100 hover:text-gray-900
@@ -158,128 +449,46 @@
               ease-in-out
               focus:outline-none focus:bg-gray-100 focus:text-gray-900
               group
+              overflow:
+              hidden;
+              text-overflow:
+              ellipsis;
+              white-space:
+              wrap;
             "
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="flex-none mr-2 h-6 w-6 text-gray-900"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" />
-              <path d="M3 3v5h5M12 7v5l3 2" />
-            </svg>
-            <div class="min-w-0 flex-1">
-              <p class="font-bold text-gray-700 text-sm truncate">
-                {{ entry.name }}
-              </p>
-              <p
-                *ngIf="entry.address"
-                class="
-                  text-xs text-gray-700
-                  group-hover:text-gray-600
-                  italic
-                  truncate
-                "
-              >
-                {{ entry.address }}
-              </p>
+            <div class="py-2 max-w-xl w-full flex flex-row">
+              <div class="md:mt-0 items-center flex">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="inline-block pr-2 text-high h-8 w-6"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fill-rule="evenodd"
+                    d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+              </div>
+              <button class="flex-1 text-left">
+                <p class="font-bold text-gray-700 text-sm">
+                  {{ place.name || place.text }}
+                </p>
+                <p
+                  class="text-xs text-gray-700 group-hover:text-gray-600 italic"
+                >
+                  {{
+                    place.full_address ||
+                      place.place_formatted ||
+                      place.place_name
+                  }}
+                </p>
+              </button>
             </div>
-            <button
-              type="button"
-              class="
-                flex-none
-                ml-2
-                p-2
-                text-gray-700
-                hover:text-gray-900
-                focus:outline-none focus:ring-2 focus:ring-primary
-                rounded-full
-              "
-              data-testid="remove-search-history-item"
-              [attr.aria-label]="
-                'Remove ' + entry.name + ' from search history'
-              "
-              (keydown)="$event.stopPropagation()"
-              (click)="removeHistoryEntry($event, entry.mapboxId)"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-4 w-4"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                />
-              </svg>
-            </button>
           </div>
-        </ng-container>
-      </ng-container>
-
-      <ng-template #suggestionList>
-        <div
-          #locationOptions
-          tabindex="0"
-          (click)="pickPlace(place)"
-          (keydown)="keydownAction($event, 'select-option', place)"
-          *ngFor="let place of places$ | async"
-          class="
-            flex-row
-            block
-            w-full
-            px-4
-            py-0
-            cursor-pointer
-            text-left
-            hover:bg-gray-100 hover:text-gray-900
-            transition
-            duration-300
-            ease-in-out
-            focus:outline-none focus:bg-gray-100 focus:text-gray-900
-            group
-            overflow:
-            hidden;
-            text-overflow:
-            ellipsis;
-            white-space:
-            wrap;
-          "
-        >
-          <div class="py-2 max-w-xl w-full flex flex-row">
-            <div class="md:mt-0 items-center flex">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="inline-block pr-2 text-high h-8 w-6"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fill-rule="evenodd"
-                  d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                  clip-rule="evenodd"
-                />
-              </svg>
-            </div>
-            <button class="flex-1 text-left">
-              <p class="font-bold text-gray-700 text-sm">
-                {{ place.name || place.text }}
-              </p>
-              <p class="text-xs text-gray-700 group-hover:text-gray-600 italic">
-                {{
-                  place.full_address ||
-                    place.place_formatted ||
-                    place.place_name
-                }}
-              </p>
-            </button>
-          </div>
-        </div>
+        </ng-template>
       </ng-template>
     </ng-template>
   </div>

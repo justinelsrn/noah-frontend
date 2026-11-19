@@ -17,6 +17,7 @@ import { FloodComponent } from './pages/flood/flood.component';
 import { LandslidesComponent } from './pages/landslides/landslides.component';
 import { StormSurgeComponent } from './pages/storm-surge/storm-surge.component';
 import { HazardButtonComponent } from './components/hazard-button/hazard-button.component';
+import { AskKatataganComponent } from './components/ask-katatagan/ask-katatagan.component';
 
 @NgModule({
   declarations: [
@@ -29,6 +30,7 @@ import { HazardButtonComponent } from './components/hazard-button/hazard-button.
     LandslidesComponent,
     StormSurgeComponent,
     HazardButtonComponent,
+    AskKatataganComponent,
   ],
   imports: [CommonModule, KnowYourHazardsRoutingModule, SharedModule],
 })

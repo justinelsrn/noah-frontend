@@ -6,6 +6,7 @@ import {
   OnInit,
   Output,
   QueryList,
+  ViewChild,
   ViewChildren,
 } from '@angular/core';
 import { FormControl } from '@angular/forms';
@@ -27,6 +28,8 @@ import {
 import { LocationService } from '@core/services/location.service';
 import { GoogleAnalyticsService } from 'ngx-google-analytics';
 
+export type SearchMode = 'search' | 'ask';
+
 @Component({
   standalone: false,
   selector: 'noah-search',
@@ -35,7 +38,13 @@ import { GoogleAnalyticsService } from 'ngx-google-analytics';
 })
 export class SearchComponent implements OnInit {
   @Input() searchTerm: string;
+  /** Shows the Search / Ask switch. Off by default, so other pages are unchanged. */
+  @Input() askEnabled = false;
   @Output() selectPlace: EventEmitter<any> = new EventEmitter();
+  /** Emits the question when the user asks Katatagan. */
+  @Output() ask: EventEmitter<string> = new EventEmitter();
+  @Output() modeChange: EventEmitter<SearchMode> = new EventEmitter();
+  mode: SearchMode = 'search';
   searchTermCtrl: FormControl;
   places$: BehaviorSubject<any[]>;
   history$: Observable<LocationSearchHistoryEntry[]>;
@@ -46,6 +55,7 @@ export class SearchComponent implements OnInit {
   focusedRowIdx: number = -1;
 
   @ViewChildren('locationOptions') locationOptions: QueryList<ElementRef>;
+  @ViewChild('searchInput') searchInput: ElementRef<HTMLInputElement>;
 
   constructor(
     private gaService: GoogleAnalyticsService,
@@ -61,9 +71,20 @@ export class SearchComponent implements OnInit {
 
     this.searchTermCtrl.valueChanges
       .pipe(
-        map((searchText) => this.normalizeSearchText(searchText)),
-        distinctUntilChanged(),
-        switchMap((searchText) => {
+        map((searchText) => ({
+          searchText: this.normalizeSearchText(searchText),
+          mode: this.mode,
+        })),
+        distinctUntilChanged(
+          (a, b) => a.searchText === b.searchText && a.mode === b.mode
+        ),
+        switchMap(({ searchText, mode }) => {
+          if (mode === 'ask') {
+            // Questions go to Katatagan, so no place lookup is needed.
+            this.loading = false;
+            return of([]);
+          }
+
           if (!searchText) {
             this.loading = false;
             this.places$.next([]);
@@ -107,6 +128,18 @@ export class SearchComponent implements OnInit {
     });
   }
 
+  get isAskMode(): boolean {
+    return this.askEnabled && this.mode === 'ask';
+  }
+
+  get placeholder(): string {
+    if (!this.askEnabled) {
+      return 'Search Location';
+    }
+
+    return this.isAskMode ? 'Ask a question about hazards' : 'Search a place';
+  }
+
   get isSearchQueryEmpty(): boolean {
     return !this.normalizeSearchText(this.searchTermCtrl?.value);
   }
@@ -120,13 +153,65 @@ export class SearchComponent implements OnInit {
     }
   }
 
+  setMode(mode: SearchMode, focusInput = true): void {
+    if (!this.askEnabled || this.mode === mode) {
+      return;
+    }
+
+    this.mode = mode;
+    this.focusedRowIdx = -1;
+    this.places$.next([]);
+    // Re-run the pipeline so suggestions match the new mode.
+    this.searchTermCtrl.setValue(this.searchTermCtrl.value);
+    this.modeChange.emit(mode);
+
+    if (focusInput) {
+      this.isDropdownOpen = true;
+      this.searchInput?.nativeElement.focus();
+    }
+  }
+
+  /** Switches to Ask mode and asks the given question, e.g. from a sample chip. */
+  askQuestion(question: string): void {
+    if (!this.askEnabled) {
+      return;
+    }
+
+    this.setMode('ask', false);
+    this.searchTermCtrl.setValue(question);
+    this.submitQuestion();
+  }
+
+  submitQuestion(): void {
+    const question = this.normalizeSearchText(this.searchTermCtrl?.value);
+    if (!this.isAskMode || !question) {
+      return;
+    }
+
+    this.gaService.event('ask_question', 'search_box');
+    this.isDropdownOpen = false;
+    this.focusedRowIdx = -1;
+    this.ask.emit(question);
+  }
+
   // TO DO: add type for place
   keydownAction(
     e: KeyboardEvent,
-    eventType?: 'get-location' | 'select-option' | 'select-history',
+    eventType?:
+      | 'get-location'
+      | 'select-option'
+      | 'select-history'
+      | 'ask'
+      | 'switch-to-search',
     place?: any
   ): void {
     try {
+      if (e.code === 'Enter' && !eventType && this.isAskMode) {
+        e.preventDefault();
+        this.submitQuestion();
+        return;
+      }
+
       if (e.code === 'Enter' && !eventType) {
         const coordinates = this.parseCoordinates(
           this.normalizeSearchText(this.searchTermCtrl?.value)
@@ -175,6 +260,15 @@ export class SearchComponent implements OnInit {
 
           if (eventType === 'select-history') {
             this.pickHistoryEntry(place);
+          }
+
+          if (eventType === 'ask') {
+            this.submitQuestion();
+          }
+
+          if (eventType === 'switch-to-search') {
+            e.preventDefault();
+            this.setMode('search');
           }
 
           return;

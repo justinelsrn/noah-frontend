@@ -14,6 +14,11 @@ export const environment = {
     },
   },
   gaTag: 'G-XXQTRHXBW3',
+  katatagan: {
+    // Mock API for now. Requests under /mock-api/katatagan/ are answered in
+    // the browser by KatataganMockInterceptor. Put the real URL here later.
+    askUrl: '/mock-api/katatagan/ask',
+  },
 };
 
 /*

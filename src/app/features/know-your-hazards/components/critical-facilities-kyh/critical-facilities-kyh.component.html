@@ -1,6 +1,50 @@
-<h4 class="text-xl font-bold leading-tight mt-6 pb-2">
+<h4 *ngIf="!showFilters" class="text-xl font-bold leading-tight mt-6 pb-2">
   Critical Facilities Near You
 </h4>
+
+<ng-container *ngIf="showFilters">
+  <h4 class="text-base font-bold leading-tight mt-4 pb-2 text-gray-700">
+    Critical facilities within 5 km of the pin
+  </h4>
+  <div class="flex flex-wrap" role="group" aria-label="Filter by type">
+    <button
+      type="button"
+      *ngFor="let filter of filters"
+      data-testid="facility-filter"
+      [attr.aria-pressed]="activeFilter === filter.value"
+      (click)="activeFilter = filter.value"
+      class="
+        mr-2
+        mb-1
+        px-3
+        py-1
+        border
+        rounded-3xl
+        text-sm
+        focus:outline-none
+        focus-visible:ring-2 focus-visible:ring-primary
+      "
+      [ngClass]="
+        activeFilter === filter.value
+          ? 'bg-blue-100 border-blue-300 text-blue-700 font-extrabold'
+          : 'bg-white border-gray-300 text-gray-700 font-bold hover:bg-gray-100'
+      "
+    >
+      {{ filter.label }}
+    </button>
+  </div>
+  <p
+    *ngIf="!shownFacilities.length"
+    data-testid="no-facilities"
+    class="mt-3 text-sm text-gray-600"
+  >
+    {{
+      activeFilter === 'all'
+        ? 'No facilities found within 5 km of the pin.'
+        : 'No facilities of this type within 5 km of the pin.'
+    }}
+  </p>
+</ng-container>
 
 <button
   class="
@@ -15,7 +59,7 @@
     bg-white
     hover:bg-gray-50
   "
-  *ngFor="let facility of criticalFacilities; let index = index"
+  *ngFor="let facility of shownFacilities; let index = index"
   (click)="focus(facility, index)"
 >
   <div class="w-1/6 flex">

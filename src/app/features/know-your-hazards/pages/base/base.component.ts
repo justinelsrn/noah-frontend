@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { KyhService } from '@features/know-your-hazards/services/kyh.service';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
+
+export type SidebarTab = 'ask' | 'nearby' | 'about';
 
 @Component({
   standalone: false,
@@ -9,11 +11,25 @@ import { Observable } from 'rxjs';
   templateUrl: './base.component.html',
   styleUrls: ['./base.component.scss'],
 })
-export class BaseComponent implements OnInit {
+export class BaseComponent implements OnInit, OnDestroy {
   currentLocation$: Observable<string>;
   currentPage: number = 1;
   bibliographyUrl: string;
-  constructor(private kyhService: KyhService, private router: Router) {}
+
+  /** Desktop sidebar tabs. Nearby is the default; `?tab=ask` opens Ask Katatagan. */
+  tabs: { id: SidebarTab; label: string; beta?: boolean }[] = [
+    { id: 'ask', label: 'Ask Katatagan', beta: true },
+    { id: 'nearby', label: 'Nearby' },
+    { id: 'about', label: 'About' },
+  ];
+  activeTab: SidebarTab = 'nearby';
+  private routeSub?: Subscription;
+
+  constructor(
+    private kyhService: KyhService,
+    private router: Router,
+    private route: ActivatedRoute
+  ) {}
 
   ngOnInit(): void {
     this.currentLocation$ = this.kyhService.currentLocation$;
@@ -21,6 +37,37 @@ export class BaseComponent implements OnInit {
     this.bibliographyUrl = this.router.serializeUrl(
       this.router.createUrlTree(['/bibliography'])
     );
+
+    this.routeSub = this.route.queryParamMap.subscribe((params) => {
+      const tab = params.get('tab');
+      if (this.tabs.some((t) => t.id === tab)) {
+        this.activeTab = tab as SidebarTab;
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
+  }
+
+  selectTab(tab: SidebarTab): void {
+    this.activeTab = tab;
+  }
+
+  /** Left and right arrows move between tabs, as screen reader users expect. */
+  onTabKeydown(event: KeyboardEvent): void {
+    const step =
+      event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) {
+      return;
+    }
+
+    event.preventDefault();
+    const index = this.tabs.findIndex((t) => t.id === this.activeTab);
+    const next =
+      this.tabs[(index + step + this.tabs.length) % this.tabs.length];
+    this.activeTab = next.id;
+    document.getElementById(`kyh-tab-${next.id}`)?.focus();
   }
 
   selectPlace(selectedPlace) {

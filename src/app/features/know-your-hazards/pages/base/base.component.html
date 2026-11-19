@@ -209,19 +209,100 @@
       <noah-hazard-button hazardType="storm-surge"></noah-hazard-button>
     </section>
 
-    <!-- NOTES -->
-    <section class="px-6 md:px-8 py-2">
-      <p class="mt-2 italic text-xs tracking-wide">
-        <span class="font-bold">Note:</span>
+    <!-- TABS -->
+    <div
+      role="tablist"
+      aria-label="Sidebar sections"
+      class="mt-3 px-6 md:px-8 flex border-b border-gray-200"
+      (keydown)="onTabKeydown($event)"
+    >
+      <button
+        type="button"
+        role="tab"
+        *ngFor="let tab of tabs"
+        [id]="'kyh-tab-' + tab.id"
+        [attr.aria-selected]="activeTab === tab.id"
+        [attr.aria-controls]="'kyh-panel-' + tab.id"
+        [attr.tabindex]="activeTab === tab.id ? 0 : -1"
+        (click)="selectTab(tab.id)"
+        class="
+          flex
+          items-center
+          mr-6
+          py-3
+          border-b-4
+          text-sm
+          focus:outline-none
+          focus-visible:ring-2 focus-visible:ring-primary
+        "
+        [ngClass]="
+          activeTab === tab.id
+            ? 'border-primary text-blue-700 font-extrabold'
+            : 'border-transparent text-gray-600 font-bold hover:text-gray-900'
+        "
+      >
+        {{ tab.label }}
+        <span
+          *ngIf="tab.beta"
+          class="
+            ml-2
+            px-2
+            rounded-full
+            bg-blue-100
+            text-xs
+            font-extrabold
+            text-blue-700
+          "
+          >BETA</span
+        >
+      </button>
+    </div>
+
+    <!-- ASK KATATAGAN -->
+    <section
+      *ngIf="activeTab === 'ask'"
+      id="kyh-panel-ask"
+      role="tabpanel"
+      aria-labelledby="kyh-tab-ask"
+      class="px-6 md:px-8"
+    >
+      <noah-ask-katatagan (openAbout)="selectTab('about')"></noah-ask-katatagan>
+    </section>
+
+    <!-- NEARBY: CRITICAL FACILITIES -->
+    <section
+      *ngIf="activeTab === 'nearby'"
+      id="kyh-panel-nearby"
+      role="tabpanel"
+      aria-labelledby="kyh-tab-nearby"
+      class="px-6 md:px-8 pb-10"
+    >
+      <noah-critical-facilities-kyh
+        [showFilters]="true"
+      ></noah-critical-facilities-kyh>
+    </section>
+
+    <!-- ABOUT: NOTES AND DISCLAIMER -->
+    <section
+      *ngIf="activeTab === 'about'"
+      id="kyh-panel-about"
+      role="tabpanel"
+      aria-labelledby="kyh-tab-about"
+      class="px-6 md:px-8 pt-4 pb-10"
+    >
+      <h4 class="text-base font-bold leading-tight">
+        About these hazard levels
+      </h4>
+      <ul class="mt-2 list-disc pl-5 text-sm">
         <li>
           If you want an independent assessment of flood, landslide, or storm
-          surge, then click on the tabs above.
+          surge, then click on the hazard buttons above.
         </li>
         <li>
           Assessment is for a point location. Please refer to map for visual
           evaluation.
         </li>
-      </p>
+      </ul>
       <p class="font-bold py-2">Hazards included in map database are:</p>
       <ol>
         <li>1) 100-year rain return for floods;</li>
@@ -244,19 +325,24 @@
         >
         for the methods used.
       </p>
-      <p class="mt-2 text-xs tracking-wide">
-        <span class="font-bold">Disclaimer:</span> Project NOAH is still in beta
-        release. There are ongoing developments to stabilize the platform and to
-        complete the hazard maps. The UP System, UP Resilience Institute, and UP
-        NOAH Center will not be liable for any damages and losses of any party
-        as a result of using this beta website, its contents, and
-        functionalities.
-      </p>
-    </section>
 
-    <!-- CRITICAL FACILITIES -->
-    <section class="px-6 md:px-8 pb-10">
-      <noah-critical-facilities-kyh></noah-critical-facilities-kyh>
+      <h4 class="mt-5 text-base font-bold leading-tight">
+        About Katatagan answers
+      </h4>
+      <p class="mt-2 text-sm">
+        Katatagan writes answers with AI from official sources, such as
+        government disaster reports and hazard maps. It can be wrong, so always
+        follow official warnings.
+      </p>
+
+      <h4 class="mt-5 text-base font-bold leading-tight">Disclaimer</h4>
+      <p class="mt-2 text-xs tracking-wide">
+        Project NOAH is still in beta release. There are ongoing developments to
+        stabilize the platform and to complete the hazard maps. The UP System,
+        UP Resilience Institute, and UP NOAH Center will not be liable for any
+        damages and losses of any party as a result of using this beta website,
+        its contents, and functionalities.
+      </p>
     </section>
   </div>
 </div>

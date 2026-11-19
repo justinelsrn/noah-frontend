@@ -1,10 +1,11 @@
 import { NgModule, provideZoneChangeDetection } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { HttpClientModule } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { environment } from '@env/environment';
+import { KatataganMockInterceptor } from '@core/interceptors/katatagan-mock.interceptor';
 
 import {
   NgxGoogleAnalyticsModule,
@@ -28,7 +29,14 @@ import { ServiceWorkerModule } from '@angular/service-worker';
       registrationStrategy: 'registerWhenStable:30000',
     }),
   ],
-  providers: [provideZoneChangeDetection()],
+  providers: [
+    provideZoneChangeDetection(),
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: KatataganMockInterceptor,
+      multi: true,
+    },
+  ],
   bootstrap: [AppComponent],
 })
 export class AppModule {}

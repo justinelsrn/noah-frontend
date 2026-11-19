@@ -1,0 +1,186 @@
+<div *ngIf="messages$ | async as messages">
+  <div class="pt-4 flex items-start justify-between">
+    <p class="text-sm text-gray-600">
+      Ask Katatagan about this spot. Questions use the pin's point until you
+      move it.
+    </p>
+    <button
+      *ngIf="messages.length"
+      type="button"
+      data-testid="new-conversation"
+      (click)="newConversation()"
+      class="
+        flex-none
+        ml-3
+        text-sm
+        font-bold
+        text-blue-700
+        focus:outline-none focus:ring-2 focus:ring-primary
+        rounded
+      "
+    >
+      New conversation
+    </button>
+  </div>
+
+  <!-- SAMPLE QUESTIONS -->
+  <ul class="mt-2 list-none" aria-label="Sample questions">
+    <li *ngFor="let question of sampleQuestions" class="py-1">
+      <button
+        type="button"
+        data-testid="kyh-sample-question"
+        (click)="ask(question)"
+        class="
+          px-3
+          py-2
+          border border-gray-300
+          rounded-3xl
+          bg-white
+          text-sm text-left text-gray-700
+          hover:bg-gray-100 hover:text-gray-900
+          focus:outline-none focus:ring-2 focus:ring-primary
+        "
+      >
+        {{ question }}
+      </button>
+    </li>
+  </ul>
+
+  <!-- CONVERSATION -->
+  <div aria-live="polite" data-testid="conversation" class="mt-2 pb-4">
+    <article
+      *ngFor="let message of messages; trackBy: trackById"
+      data-testid="chat-message"
+      class="mt-3 p-3 rounded-lg bg-white shadow"
+    >
+      <h5 class="text-sm font-extrabold text-gray-700">
+        {{ message.question }}
+      </h5>
+      <p
+        *ngIf="message.status === 'loading'"
+        class="mt-1 text-sm text-gray-600"
+      >
+        Asking Katatagan&hellip;
+      </p>
+      <p *ngIf="message.status === 'error'" class="mt-1 text-sm text-gray-700">
+        Katatagan could not answer right now. Please try again.
+      </p>
+      <ng-container *ngIf="message.answer as answer">
+        <p class="mt-1 text-sm text-gray-700">{{ answer.answer }}</p>
+        <ng-container *ngIf="answer.sources?.length">
+          <p
+            class="
+              mt-3
+              text-xs
+              font-extrabold
+              tracking-wide
+              uppercase
+              text-gray-600
+            "
+          >
+            Sources
+          </p>
+          <ol class="mt-1 text-xs text-gray-700">
+            <li
+              *ngFor="let source of answer.sources; let i = index"
+              class="mt-1"
+            >
+              {{ i + 1 }}.
+              <a
+                *ngIf="source.url; else sourceTitle"
+                [href]="source.url"
+                target="_blank"
+                rel="noopener"
+                class="text-primary underline"
+                >{{ source.title }}</a
+              >
+              <ng-template #sourceTitle>{{ source.title }}</ng-template>
+            </li>
+          </ol>
+        </ng-container>
+        <p *ngIf="answer.isMock" class="mt-2 text-xs text-gray-600">
+          Sample reply from a test service. Katatagan is not connected yet.
+        </p>
+      </ng-container>
+    </article>
+  </div>
+
+  <!-- CHAT BOX -->
+  <form
+    (submit)="$event.preventDefault(); ask(questionCtrl.value)"
+    class="sticky bottom-0 -mx-2 px-2 pt-2 pb-3 bg-gray-50"
+  >
+    <div
+      class="
+        flex
+        items-center
+        pl-4
+        pr-1
+        py-1
+        border border-gray-400
+        rounded-full
+        bg-white
+      "
+    >
+      <label for="kyh-ask-box" class="sr-only">Ask about this place</label>
+      <input
+        id="kyh-ask-box"
+        type="text"
+        maxlength="300"
+        autocomplete="off"
+        [formControl]="questionCtrl"
+        [placeholder]="placeholder$ | async"
+        class="
+          flex-1
+          min-w-0
+          py-2
+          bg-transparent
+          text-gray-700
+          leading-tight
+          focus:outline-none
+        "
+      />
+      <button
+        type="submit"
+        aria-label="Ask"
+        class="
+          flex-none
+          h-10
+          w-10
+          rounded-full
+          bg-primary
+          text-white
+          hover:bg-blue-400
+          focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2
+          flex
+          items-center
+          justify-center
+        "
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 19V5M6 11l6-6 6 6" />
+        </svg>
+      </button>
+    </div>
+    <p class="mt-2 text-xs text-gray-600">
+      NOAH is in beta and its hazard maps are still being completed.
+      <button
+        type="button"
+        class="font-bold text-blue-700 underline"
+        (click)="openAbout.emit()"
+      >
+        Read the disclaimer
+      </button>
+    </p>
+  </form>
+</div>

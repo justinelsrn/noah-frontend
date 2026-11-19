@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import {
   CriticalFacilityFeature,
   MapItem,
@@ -9,6 +9,8 @@ import { SampleMarker } from '@shared/mocks/critical-facilities';
 import { map, takeUntil } from 'rxjs/operators';
 import { GoogleAnalyticsService } from 'ngx-google-analytics';
 
+type FacilityFilter = 'all' | MapItem['type'];
+
 @Component({
   standalone: false,
   selector: 'noah-critical-facilities-kyh',
@@ -18,6 +20,16 @@ import { GoogleAnalyticsService } from 'ngx-google-analytics';
 export class CriticalFacilitiesKyhComponent implements OnInit {
   currentLocation$: Observable<String>;
   criticalFacilities = [];
+  /** Shows the type filters and the "within 5 km" heading, as in the Nearby tab. */
+  @Input() showFilters = false;
+  activeFilter: FacilityFilter = 'all';
+  filters: { value: FacilityFilter; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'hospital', label: 'Health' },
+    { value: 'police-station', label: 'Police' },
+    { value: 'fire-station', label: 'Fire' },
+    { value: 'school', label: 'Schools' },
+  ];
   private _unsub = new Subject();
 
   constructor(
@@ -40,6 +52,16 @@ export class CriticalFacilitiesKyhComponent implements OnInit {
       .subscribe(
         (criticalFacilities) => (this.criticalFacilities = criticalFacilities)
       );
+  }
+
+  get shownFacilities() {
+    if (!this.showFilters || this.activeFilter === 'all') {
+      return this.criticalFacilities;
+    }
+
+    return this.criticalFacilities.filter(
+      (facility) => facility.type === this.activeFilter
+    );
   }
 
   ngOnDestroy(): void {

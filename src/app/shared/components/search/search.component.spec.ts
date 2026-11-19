@@ -208,4 +208,110 @@ describe('SearchComponent', () => {
     expect(component.places$.value).toEqual([]);
     expect(historyService.refresh).toHaveBeenCalled();
   }));
+
+  describe('Search / Ask switch', () => {
+    const query = (selector: string): HTMLElement =>
+      fixture.nativeElement.querySelector(selector);
+
+    it('is hidden unless askEnabled is set', () => {
+      expect(query('[data-testid="search-mode-switch"]')).toBeNull();
+      expect(query('button[type="submit"]')).not.toBeNull();
+
+      component.setMode('ask');
+      expect(component.mode).toBe('search');
+    });
+
+    it('starts in Search mode and switches to Ask', () => {
+      component.askEnabled = true;
+      spyOn(component.modeChange, 'emit');
+      fixture.detectChanges();
+
+      const searchButton = query('[data-testid="search-mode-button"]');
+      const askButton = query('[data-testid="ask-mode-button"]');
+      expect(searchButton.getAttribute('aria-pressed')).toBe('true');
+      expect(askButton.getAttribute('aria-pressed')).toBe('false');
+      expect(query('button[type="submit"]')).toBeNull();
+
+      askButton.click();
+      fixture.detectChanges();
+
+      expect(component.mode).toBe('ask');
+      expect(component.modeChange.emit).toHaveBeenCalledWith('ask');
+      expect(askButton.getAttribute('aria-pressed')).toBe('true');
+      expect(
+        (query('input[type="search"]') as HTMLInputElement).placeholder
+      ).toBe('Ask a question about hazards');
+    });
+
+    it('does not look up places in Ask mode', fakeAsync(() => {
+      component.askEnabled = true;
+      component.setMode('ask');
+      fixture.detectChanges();
+
+      component.searchTermCtrl.setValue('Is my location prone to flooding?');
+      tick(300);
+      fixture.detectChanges();
+
+      expect(mapService.forwardGeocode).not.toHaveBeenCalled();
+      expect(query('[data-testid="ask-katatagan-row"]')).not.toBeNull();
+      expect(query('[data-testid="search-history-item"]')).toBeNull();
+    }));
+
+    it('asks the typed question on Enter', () => {
+      component.askEnabled = true;
+      component.setMode('ask');
+      component.searchTermCtrl.setValue('  What hazards affect this area?  ');
+      spyOn(component.ask, 'emit');
+      const event = new KeyboardEvent('keydown', { code: 'Enter' });
+      spyOn(event, 'preventDefault');
+
+      component.keydownAction(event);
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(component.ask.emit).toHaveBeenCalledWith(
+        'What hazards affect this area?'
+      );
+      expect(component.isDropdownOpen).toBeFalse();
+    });
+
+    it('does not ask an empty question', () => {
+      component.askEnabled = true;
+      component.setMode('ask');
+      component.searchTermCtrl.setValue('   ');
+      spyOn(component.ask, 'emit');
+
+      component.submitQuestion();
+
+      expect(component.ask.emit).not.toHaveBeenCalled();
+    });
+
+    it('asks a sample question from Search mode', () => {
+      component.askEnabled = true;
+      spyOn(component.ask, 'emit');
+
+      component.askQuestion('Is my location prone to flooding?');
+
+      expect(component.mode).toBe('ask');
+      expect(component.searchTermCtrl.value).toBe(
+        'Is my location prone to flooding?'
+      );
+      expect(component.ask.emit).toHaveBeenCalledWith(
+        'Is my location prone to flooding?'
+      );
+    });
+
+    it('looks up places again after switching back to Search', fakeAsync(() => {
+      component.askEnabled = true;
+      component.setMode('ask');
+      component.searchTermCtrl.setValue('Marikina');
+      tick(300);
+      fixture.detectChanges();
+
+      query('[data-testid="switch-to-search"]').click();
+      tick(300);
+
+      expect(component.mode).toBe('search');
+      expect(mapService.forwardGeocode).toHaveBeenCalledWith('Marikina');
+    }));
+  });
 });

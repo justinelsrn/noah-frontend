@@ -8,6 +8,7 @@ import {
 } from '@angular/router';
 import { KatataganService } from '@core/services/katatagan.service';
 import { KyhService } from '@features/know-your-hazards/services/kyh.service';
+import { PH_DEFAULT_CENTER } from '@features/know-your-hazards/store/kyh.store';
 import { BehaviorSubject } from 'rxjs';
 
 import { BaseComponent } from './base.component';
@@ -116,6 +117,26 @@ describe('BaseComponent', () => {
     katataganService.changePlace.calls.reset();
 
     // A pin drop sets the pin, then the place name.
+    center.next({ lat: 14.65704, lng: 121.07214 });
+    placeName.next('F. Agoncillo St');
+    await nextTask();
+
+    expect(katataganService.changePlace).toHaveBeenCalledOnceWith({
+      lat: 14.65704,
+      lng: 121.07214,
+      label: 'F. Agoncillo St',
+    });
+  });
+
+  it('does not count the unnamed starting place as a move', async () => {
+    // A fresh page: the pin at its default place, with no name yet. A saved
+    // conversation must not get a divider for it.
+    center.next(PH_DEFAULT_CENTER);
+    placeName.next('');
+    await nextTask();
+
+    expect(katataganService.changePlace).not.toHaveBeenCalled();
+
     center.next({ lat: 14.65704, lng: 121.07214 });
     placeName.next('F. Agoncillo St');
     await nextTask();

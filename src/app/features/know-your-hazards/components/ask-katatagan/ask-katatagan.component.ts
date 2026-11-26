@@ -30,6 +30,8 @@ type MessageItem = {
   tag: PlaceTag | null;
   /** True when the question was about an earlier place than the pin's. */
   earlier: boolean;
+  /** The date pipe format for the time asked. */
+  timeFormat: string;
 };
 
 type PlaceChangeItem = {
@@ -37,6 +39,7 @@ type PlaceChangeItem = {
   id: number;
   change: KatataganPlaceChange;
   text: string;
+  timeFormat: string;
   /** How the hazard levels changed, once the levels of both places are known. */
   levels: string | null;
   /** The question "Ask again here" repeats, while nothing was asked after the move. */
@@ -177,6 +180,7 @@ export class AskKatataganComponent implements OnInit, OnDestroy {
           id: entry.id,
           change: entry,
           text: `Location changed to ${shortName(entry.place)}`,
+          timeFormat: timeFormat(entry.changedAt),
           levels: this.levelChanges(entry, checking),
           askAgain: isLast ? lastQuestion(entries) : null,
         };
@@ -188,6 +192,7 @@ export class AskKatataganComponent implements OnInit, OnDestroy {
         id: entry.id,
         message: entry,
         earlier,
+        timeFormat: timeFormat(entry.askedAt),
         tag: entry.location
           ? {
               text: `At the pin · ${shortName(entry.location)}`,
@@ -284,6 +289,20 @@ function shortName(place: KatataganPlace): string {
 
 function coordsText({ lat, lng }: KatataganPlace): string {
   return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+
+/**
+ * The time alone for today, and the date too for earlier days, since a saved
+ * conversation can span several days: "10:12 AM", "Nov 18, 10:12 AM".
+ */
+function timeFormat(date: Date): string {
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) {
+    return 'h:mm a';
+  }
+  return date.getFullYear() === now.getFullYear()
+    ? 'MMM d, h:mm a'
+    : 'MMM d, y, h:mm a';
 }
 
 /** The latest question, which "Ask again here" repeats. */

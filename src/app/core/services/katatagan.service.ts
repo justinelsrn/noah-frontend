@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { KatataganStorageService } from './katatagan-storage.service';
 
 /** The point a question is about (the map pin), with its place name if known. */
 export type KatataganPlace = { lat: number; lng: number; label?: string };
@@ -79,11 +80,19 @@ export class KatataganService {
 
   /**
    * The conversation so far: questions, replies and place changes.
-   * It lasts until the page is reloaded or cleared.
+   * It is saved in the browser, so it survives closing the tab or the
+   * browser, until it expires or the user starts a new conversation.
    */
   readonly entries$ = this.entriesSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private storage: KatataganStorageService
+  ) {
+    this.show(this.storage.load());
+    // Another tab changed the conversation: follow it, without saving it back.
+    this.storage.changes$.subscribe((entries) => this.show(entries));
+  }
 
   /** Adds the question to the conversation and fills in the reply when it arrives. */
   send(
@@ -113,7 +122,7 @@ export class KatataganService {
     if (options.askedAgain) {
       message.askedAgain = true;
     }
-    this.entriesSubject.next([...this.entriesSubject.value, message]);
+    this.commit([...this.entriesSubject.value, message]);
 
     this.ask(text, location).subscribe({
       next: (answer) => this.update(id, { status: 'done', answer }),
@@ -142,7 +151,7 @@ export class KatataganService {
 
     if (samePlace(place, asked)) {
       if (pending) {
-        this.entriesSubject.next(before);
+        this.commit(before);
       }
       return;
     }
@@ -150,12 +159,12 @@ export class KatataganService {
     if (pending && samePlace(pending.place, place)) {
       // Same point, perhaps with its name now known: keep the time of the move.
       if (pending.place.label !== place.label) {
-        this.entriesSubject.next([...before, { ...pending, place }]);
+        this.commit([...before, { ...pending, place }]);
       }
       return;
     }
 
-    this.entriesSubject.next([
+    this.commit([
       ...before,
       {
         kind: 'place-change',
@@ -167,18 +176,38 @@ export class KatataganService {
     ]);
   }
 
+  /** Starts a new conversation, which also deletes the saved copy. */
   clear(): void {
-    this.entriesSubject.next([]);
+    this.commit([]);
   }
 
   private update(id: number, changes: Partial<KatataganMessage>): void {
-    this.entriesSubject.next(
-      this.entriesSubject.value.map((entry) =>
+    const entries = this.entriesSubject.value;
+    // Another tab may have started a new conversation in the meantime.
+    if (!entries.some((entry) => entry.kind === 'message' && entry.id === id)) {
+      return;
+    }
+
+    this.commit(
+      entries.map((entry) =>
         entry.kind === 'message' && entry.id === id
           ? { ...entry, ...changes }
           : entry
       )
     );
+  }
+
+  /** Shows a change made here, and saves it for the next visit and other tabs. */
+  private commit(entries: KatataganEntry[]): void {
+    this.entriesSubject.next(entries);
+    this.storage.save(entries);
+  }
+
+  /** Shows a saved conversation. New ids continue after the ones in it. */
+  private show(entries: KatataganEntry[]): void {
+    const lastId = entries.reduce((max, entry) => Math.max(max, entry.id), 0);
+    this.nextId = Math.max(this.nextId, lastId + 1);
+    this.entriesSubject.next(entries);
   }
 
   /**

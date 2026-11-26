@@ -1,9 +1,15 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { KatataganService } from '@core/services/katatagan.service';
+import { KatataganService, samePlace } from '@core/services/katatagan.service';
 import { KyhService } from '@features/know-your-hazards/services/kyh.service';
+import { PH_DEFAULT_CENTER } from '@features/know-your-hazards/store/kyh.store';
 import { combineLatest, Observable, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  skipWhile,
+} from 'rxjs/operators';
 
 export type SidebarTab = 'ask' | 'nearby' | 'about';
 
@@ -61,6 +67,9 @@ export class BaseComponent implements OnInit, OnDestroy {
    * Tells the Ask Katatagan conversation where the pin is, so a move adds a
    * divider there. A search or a pin drop sets the place name and the pin in
    * separate steps, so those steps are joined into one move first.
+   *
+   * The pin's unnamed starting place is not a move: after a reload, a saved
+   * conversation would otherwise get a divider no one asked for.
    */
   private trackPlaceChanges(): void {
     this.placeSub = combineLatest([
@@ -74,6 +83,9 @@ export class BaseComponent implements OnInit, OnDestroy {
           lng,
           label: label || undefined,
         })),
+        skipWhile(
+          (place) => !place.label && samePlace(place, PH_DEFAULT_CENTER)
+        ),
         distinctUntilChanged(
           (a, b) => a.lat === b.lat && a.lng === b.lng && a.label === b.label
         )

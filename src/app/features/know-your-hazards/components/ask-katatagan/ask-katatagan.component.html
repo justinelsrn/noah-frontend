@@ -136,7 +136,7 @@
             class="flex-none ml-auto text-xs text-gray-600"
           >
             {{ item.message.askedAgain ? 'Asked again here · ' : ''
-            }}{{ item.message.askedAt | date: 'h:mm a' }}
+            }}{{ item.message.askedAt | date: item.timeFormat }}
           </span>
         </div>
 
@@ -242,7 +242,7 @@
           <p class="min-w-0 text-center text-xs font-extrabold text-gray-600">
             {{ item.text }}
             <span class="whitespace-nowrap"
-              >· {{ item.change.changedAt | date: 'h:mm a' }}</span
+              >· {{ item.change.changedAt | date: item.timeFormat }}</span
             >
           </p>
           <span

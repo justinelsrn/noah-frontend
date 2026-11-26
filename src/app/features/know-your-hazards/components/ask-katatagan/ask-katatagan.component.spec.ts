@@ -45,6 +45,12 @@ describe('AskKatataganComponent', () => {
     label: 'F. Agoncillo St, U.P. Campus, Quezon City',
   };
   const pointOf = ({ lat, lng }: KatataganPlace) => ({ lat, lng });
+  /** A time today, which the conversation shows without a date. */
+  const today = (hours: number, minutes: number) => {
+    const date = new Date();
+    date.setHours(hours, minutes, 0, 0);
+    return date;
+  };
   const key = ({ lat, lng }: KatataganPlace) => `${lat},${lng}`;
 
   const el = (selector: string): HTMLElement =>
@@ -65,7 +71,7 @@ describe('AskKatataganComponent', () => {
     question,
     status: 'done',
     location: place,
-    askedAt: new Date(2026, 10, 18, 10, 12),
+    askedAt: today(10, 12),
     answer: {
       question,
       answer: 'A reply',
@@ -82,7 +88,7 @@ describe('AskKatataganComponent', () => {
     id,
     from,
     place,
-    changedAt: new Date(2026, 10, 18, 10, 16),
+    changedAt: today(10, 16),
   });
 
   /** Shows a conversation with the pin at `place`. */
@@ -294,7 +300,7 @@ describe('AskKatataganComponent', () => {
         placeChange(2, magsaysay, agoncillo),
         message(3, 'Is my location prone to flooding?', agoncillo, {
           askedAgain: true,
-          askedAt: new Date(2026, 10, 18, 10, 17),
+          askedAt: today(10, 17),
         }),
       ],
       agoncillo
@@ -303,6 +309,26 @@ describe('AskKatataganComponent', () => {
     expect(
       all('[data-testid="asked-at"]').map((e) => e.textContent.trim())
     ).toEqual(['10:12 AM', 'Asked again here · 10:17 AM']);
+  });
+
+  it('adds the date to questions and moves from earlier days', () => {
+    show(
+      [
+        message(1, 'Is my location prone to flooding?', magsaysay, {
+          askedAt: new Date(2025, 10, 18, 10, 12),
+        }),
+        {
+          ...placeChange(2, magsaysay, agoncillo),
+          changedAt: new Date(2025, 10, 18, 10, 16),
+        },
+      ],
+      agoncillo
+    );
+
+    expect(text('[data-testid="asked-at"]')).toBe('Nov 18, 2025, 10:12 AM');
+    expect(text('[data-testid="place-change"]')).toContain(
+      '· Nov 18, 2025, 10:16 AM'
+    );
   });
 
   it('folds the sources of answers about earlier places', () => {

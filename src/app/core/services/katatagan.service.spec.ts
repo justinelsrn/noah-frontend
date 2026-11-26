@@ -1,11 +1,13 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '@env/environment';
+import { Subject } from 'rxjs';
 
+import { KatataganStorageService } from './katatagan-storage.service';
 import {
   KatataganEntry,
   KatataganMessage,
@@ -18,6 +20,9 @@ describe('KatataganService', () => {
   let service: KatataganService;
   let httpMock: HttpTestingController;
   let entries: KatataganEntry[];
+  let savedConversation: KatataganEntry[];
+  let otherTab: Subject<KatataganEntry[]>;
+  let storage: jasmine.SpyObj<KatataganStorageService>;
   const url = environment.katatagan.askUrl;
 
   const magsaysay = { lat: 14.6551, lng: 121.0687, label: 'Magsaysay Ave' };
@@ -34,14 +39,33 @@ describe('KatataganService', () => {
     httpMock.expectOne(url).flush({ question, answer: 'A reply', sources: [] });
   };
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    });
+  /** Starts the service, as a page load does, with this conversation saved. */
+  const start = () => {
     service = TestBed.inject(KatataganService);
     httpMock = TestBed.inject(HttpTestingController);
     service.entries$.subscribe((e) => (entries = e));
+  };
+
+  beforeEach(() => {
+    savedConversation = [];
+    otherTab = new Subject();
+    storage = jasmine.createSpyObj<KatataganStorageService>(
+      'KatataganStorageService',
+      ['load', 'save'],
+      { changes$: otherTab.asObservable() }
+    );
+    storage.load.and.callFake(() => savedConversation);
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: KatataganStorageService, useValue: storage },
+      ],
+    });
   });
+
+  beforeEach(() => start());
 
   afterEach(() => httpMock.verify());
 
@@ -182,5 +206,67 @@ describe('KatataganService', () => {
     expect(samePlace(magsaysay, { lat: 14.6551, lng: 121.0687 })).toBeTrue();
     expect(samePlace(magsaysay, { lat: 14.65511, lng: 121.0687 })).toBeFalse();
     expect(samePlace(magsaysay, null)).toBeFalse();
+  });
+
+  describe('saved in the browser', () => {
+    const savedMessage: KatataganMessage = {
+      kind: 'message',
+      id: 7,
+      question: 'Is my location prone to flooding?',
+      status: 'done',
+      location: magsaysay,
+      askedAt: new Date(2026, 10, 18, 10, 12),
+      answer: { question: '', answer: 'A reply', sources: [] },
+    };
+
+    it('restores the saved conversation, and new ids continue after it', () => {
+      savedConversation = [savedMessage];
+      // A second service stands in for the next page load.
+      const reloaded = new KatataganService(
+        TestBed.inject(HttpClient),
+        storage
+      );
+      let shown: KatataganEntry[];
+      reloaded.entries$.subscribe((e) => (shown = e));
+
+      expect(shown).toEqual([savedMessage]);
+
+      reloaded.send('What hazards affect this area?', magsaysay);
+      httpMock.expectOne(url).flush({ question: '', answer: '', sources: [] });
+
+      expect(shown[1].id).toBe(8);
+    });
+
+    it('saves every change: questions, replies, moves and a new conversation', () => {
+      askAndAnswer('Is my location prone to flooding?');
+      service.changePlace(agoncillo);
+      service.clear();
+
+      const saves = storage.save.calls.allArgs().map(([list]) => list);
+      expect(saves.map((list) => list.length)).toEqual([1, 1, 2, 0]);
+      expect((saves[0][0] as KatataganMessage).status).toBe('loading');
+      expect((saves[1][0] as KatataganMessage).status).toBe('done');
+    });
+
+    it('follows another tab without saving its changes back', () => {
+      otherTab.next([savedMessage]);
+
+      expect(entries).toEqual([savedMessage]);
+      expect(storage.save).not.toHaveBeenCalled();
+
+      askAndAnswer('What hazards affect this area?');
+      expect(entries.map((entry) => entry.id)).toEqual([7, 8]);
+    });
+
+    it('drops a late reply when another tab started a new conversation', () => {
+      service.send('Is my location prone to flooding?', magsaysay);
+      storage.save.calls.reset();
+
+      otherTab.next([]);
+      httpMock.expectOne(url).flush({ question: '', answer: '', sources: [] });
+
+      expect(entries).toEqual([]);
+      expect(storage.save).not.toHaveBeenCalled();
+    });
   });
 });

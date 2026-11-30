@@ -67,14 +67,13 @@ describe('LandingPageComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('lists the sample questions under "Try asking"', () => {
-    const chips: HTMLElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll('[data-testid="sample-question"]')
-    );
+  it('gives the sample questions to the search box instead of listing them on the page', () => {
+    const search = fixture.nativeElement.querySelector('noah-search');
 
-    expect(chips.map((chip) => chip.textContent.trim())).toEqual(
-      component.sampleQuestions
-    );
+    expect(search.askSuggestions).toEqual(component.sampleQuestions);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="sample-question"]')
+    ).toBeNull();
   });
 
   it('asks for the location, then opens the Ask Katatagan tab there', async () => {
@@ -116,18 +115,15 @@ describe('LandingPageComponent', () => {
     expect(katataganService.send).not.toHaveBeenCalled();
   });
 
-  it('disables the chips while waiting for the location, and adds nothing to the page', async () => {
+  it('ignores other questions while waiting for the location, and adds nothing to the page', async () => {
     let allow: (value: { lat: number; lng: number }) => void;
     locationService.getCurrentLocation.and.returnValue(
       new Promise((resolve) => (allow = resolve))
     );
-    const chip: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '[data-testid="sample-question"]'
-    );
 
     const asking = component.askKatatagan(question);
     fixture.detectChanges();
-    expect(chip.disabled).toBeTrue();
+    expect(component.locating).toBeTrue();
     expect(
       fixture.nativeElement.querySelector('[data-testid="ask-result"]')
     ).toBeNull();
@@ -138,8 +134,7 @@ describe('LandingPageComponent', () => {
 
     allow(coords);
     await asking;
-    fixture.detectChanges();
-    expect(chip.disabled).toBeFalse();
+    expect(component.locating).toBeFalse();
     expect(katataganService.send).toHaveBeenCalledOnceWith(question, place);
   });
 });

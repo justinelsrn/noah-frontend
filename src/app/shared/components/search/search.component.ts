@@ -40,6 +40,8 @@ export class SearchComponent implements OnInit {
   @Input() searchTerm: string;
   /** Shows the Search / Ask switch. Off by default, so other pages are unchanged. */
   @Input() askEnabled = false;
+  /** Sample questions for the "Try asking" row of the Ask list. */
+  @Input() askSuggestions: string[] = [];
   @Output() selectPlace: EventEmitter<any> = new EventEmitter();
   /** Emits the question when the user asks Katatagan. */
   @Output() ask: EventEmitter<string> = new EventEmitter();
@@ -53,6 +55,8 @@ export class SearchComponent implements OnInit {
   loading = false;
   address: string;
   focusedRowIdx: number = -1;
+  /** Where "Try asking" starts in askSuggestions; picked when the Ask list opens. */
+  private suggestionStart = 0;
 
   @ViewChildren('locationOptions') locationOptions: QueryList<ElementRef>;
   @ViewChild('searchInput') searchInput: ElementRef<HTMLInputElement>;
@@ -144,7 +148,32 @@ export class SearchComponent implements OnInit {
     return !this.normalizeSearchText(this.searchTermCtrl?.value);
   }
 
+  /**
+   * The question in the "Try asking" row: the one picked when the Ask list
+   * opened, or the next one if the user has already typed that question.
+   */
+  get askSuggestion(): string | null {
+    const suggestions = this.askSuggestions || [];
+    const typed = this.normalizeSearchText(
+      this.searchTermCtrl?.value
+    ).toLowerCase();
+
+    for (let offset = 0; offset < suggestions.length; offset++) {
+      const suggestion =
+        suggestions[(this.suggestionStart + offset) % suggestions.length];
+      if (this.normalizeSearchText(suggestion).toLowerCase() !== typed) {
+        return suggestion;
+      }
+    }
+
+    return null;
+  }
+
   openDropdown(): void {
+    if (!this.isDropdownOpen && this.isAskMode) {
+      this.pickAskSuggestion();
+    }
+
     this.isDropdownOpen = true;
     this.focusedRowIdx = -1;
 
@@ -161,6 +190,10 @@ export class SearchComponent implements OnInit {
     this.mode = mode;
     this.focusedRowIdx = -1;
     this.places$.next([]);
+    if (mode === 'ask') {
+      // The Ask list is opening, so pick a new "Try asking" question.
+      this.pickAskSuggestion();
+    }
     // Re-run the pipeline so suggestions match the new mode.
     this.searchTermCtrl.setValue(this.searchTermCtrl.value);
     this.modeChange.emit(mode);
@@ -171,7 +204,7 @@ export class SearchComponent implements OnInit {
     }
   }
 
-  /** Switches to Ask mode and asks the given question, e.g. from a sample chip. */
+  /** Switches to Ask mode and asks the given question, e.g. the "Try asking" one. */
   askQuestion(question: string): void {
     if (!this.askEnabled) {
       return;
@@ -202,6 +235,7 @@ export class SearchComponent implements OnInit {
       | 'select-option'
       | 'select-history'
       | 'ask'
+      | 'try-asking'
       | 'switch-to-search',
     place?: any
   ): void {
@@ -264,6 +298,11 @@ export class SearchComponent implements OnInit {
 
           if (eventType === 'ask') {
             this.submitQuestion();
+          }
+
+          if (eventType === 'try-asking') {
+            e.preventDefault();
+            this.askQuestion(place);
           }
 
           if (eventType === 'switch-to-search') {
@@ -401,6 +440,12 @@ export class SearchComponent implements OnInit {
       address,
       coordinates: [coordinates[0], coordinates[1]],
     };
+  }
+
+  /** Picks the "Try asking" question at random. */
+  private pickAskSuggestion(): void {
+    const count = this.askSuggestions?.length || 0;
+    this.suggestionStart = Math.floor(Math.random() * count);
   }
 
   private normalizeSearchText(searchText: unknown): string {

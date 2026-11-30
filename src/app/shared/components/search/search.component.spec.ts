@@ -314,4 +314,138 @@ describe('SearchComponent', () => {
       expect(mapService.forwardGeocode).toHaveBeenCalledWith('Marikina');
     }));
   });
+
+  describe('Try asking', () => {
+    const questions = [
+      'Is my location prone to flooding?',
+      'What hazards affect this area?',
+      'How susceptible is this area to landslides or earthquakes?',
+    ];
+    const query = (selector: string): HTMLElement =>
+      fixture.nativeElement.querySelector(selector);
+    const askRows = (): string[] =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '[data-testid="ask-katatagan-prompt"], [data-testid="ask-katatagan-row"], [data-testid="try-asking-row"]'
+        ) as NodeListOf<HTMLElement>
+      ).map((row) => row.dataset.testid);
+
+    beforeEach(() => {
+      component.askEnabled = true;
+      component.askSuggestions = questions;
+      fixture.detectChanges();
+    });
+
+    it('lists Ask Katatagan first, then one Try asking question, when Ask opens', () => {
+      spyOn(Math, 'random').and.returnValue(0.5);
+
+      query('[data-testid="ask-mode-button"]').click();
+      fixture.detectChanges();
+
+      expect(askRows()).toEqual(['ask-katatagan-prompt', 'try-asking-row']);
+      expect(query('[data-testid="try-asking-row"]').textContent).toContain(
+        questions[1]
+      );
+
+      component.searchTermCtrl.setValue('Is it safe to stay here?');
+      fixture.detectChanges();
+
+      expect(askRows()).toEqual(['ask-katatagan-row', 'try-asking-row']);
+    });
+
+    it('puts the cursor back in the box when the empty Ask Katatagan row is clicked', () => {
+      component.setMode('ask');
+      fixture.detectChanges();
+      const input = query('input[type="search"]');
+      input.blur();
+
+      query('[data-testid="ask-katatagan-prompt"]').click();
+
+      expect(document.activeElement).toBe(input);
+    });
+
+    it('picks the question at random each time the Ask list opens', () => {
+      const random = spyOn(Math, 'random').and.returnValues(0, 0.9);
+
+      component.setMode('ask');
+      fixture.detectChanges();
+      expect(query('[data-testid="try-asking-row"]').textContent).toContain(
+        questions[0]
+      );
+
+      component.isDropdownOpen = false;
+      component.openDropdown();
+      fixture.detectChanges();
+      expect(query('[data-testid="try-asking-row"]').textContent).toContain(
+        questions[2]
+      );
+      expect(random).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the question while typing, but never suggests the typed question', () => {
+      const random = spyOn(Math, 'random').and.returnValue(0);
+      component.setMode('ask');
+      const input = query('input[type="search"]') as HTMLInputElement;
+
+      input.value = 'Is my';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      expect(random).toHaveBeenCalledTimes(1);
+      expect(component.askSuggestion).toBe(questions[0]);
+
+      input.value = '  is my location prone to FLOODING?  ';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      expect(component.askSuggestion).toBe(questions[1]);
+      expect(query('[data-testid="try-asking-row"]').textContent).toContain(
+        questions[1]
+      );
+    });
+
+    it('asks the Try asking question when clicked', () => {
+      spyOn(Math, 'random').and.returnValue(0.5);
+      spyOn(component.ask, 'emit');
+      component.setMode('ask');
+      fixture.detectChanges();
+
+      query('[data-testid="try-asking-row"]').click();
+
+      expect(component.searchTermCtrl.value).toBe(questions[1]);
+      expect(component.ask.emit).toHaveBeenCalledOnceWith(questions[1]);
+      expect(component.isDropdownOpen).toBeFalse();
+    });
+
+    it('reaches Try asking with the arrow keys, and asks it on Enter', () => {
+      spyOn(Math, 'random').and.returnValue(0);
+      spyOn(component.ask, 'emit');
+      component.setMode('ask');
+      component.searchTermCtrl.setValue('Is it safe to stay here?');
+      fixture.detectChanges();
+      const input = query('input[type="search"]');
+
+      input.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown' }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown' }));
+      const row = query('[data-testid="try-asking-row"]');
+      expect(document.activeElement).toBe(row);
+
+      const enter = new KeyboardEvent('keydown', {
+        code: 'Enter',
+        cancelable: true,
+      });
+      row.dispatchEvent(enter);
+
+      expect(enter.defaultPrevented).toBeTrue();
+      expect(component.ask.emit).toHaveBeenCalledOnceWith(questions[0]);
+    });
+
+    it('has no Try asking row without sample questions', () => {
+      component.askSuggestions = [];
+      component.setMode('ask');
+      fixture.detectChanges();
+
+      expect(askRows()).toEqual(['ask-katatagan-prompt']);
+    });
+  });
 });

@@ -10,12 +10,12 @@ import { MapService } from '@core/services/map.service';
   standalone: false,
   selector: 'noah-landing-page',
   templateUrl: './landing-page.component.html',
-  styleUrls: ['./landing-page.component.scss'],
 })
 export class LandingPageComponent implements OnInit {
   searchTerm: string;
   isDropdownOpen = false;
 
+  /** Shown one at a time under "Try asking" in the search box's Ask list. */
   sampleQuestions: string[] = [
     'Is my location prone to flooding?',
     'What hazards affect this area?',

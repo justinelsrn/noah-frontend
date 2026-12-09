@@ -1,5 +1,18 @@
-import { Component, Input, OnInit, NgZone } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  Input,
+  OnInit,
+  NgZone,
+  ViewChild,
+} from '@angular/core';
 import { MapService } from '@core/services/map.service';
+import { isAskShortcut } from '@features/know-your-hazards/components/map-ask-popover/ask-shortcut';
+import {
+  MapAskEvent,
+  MapAskPopoverComponent,
+} from '@features/know-your-hazards/components/map-ask-popover/map-ask-popover.component';
 import { environment } from '@env/environment';
 import { KyhService } from '@features/know-your-hazards/services/kyh.service';
 import mapboxgl, { GeolocateControl, Map, Marker } from 'mapbox-gl';
@@ -50,20 +63,31 @@ export class MapKyhComponent implements OnInit {
   kyhLegend: boolean = true;
   btnLegend: boolean = false;
 
+  /** The Ask popover's content. The map shows it in a Mapbox popup. */
+  @ViewChild(MapAskPopoverComponent, { static: true })
+  askPopover!: MapAskPopoverComponent;
+
   private _unsub = new Subject();
   private _changeStyle = new Subject();
   private centerMarker: mapboxgl.Marker | null = null;
+  private askPopup: mapboxgl.Popup | null = null;
+  /** The dot on the spot the Ask popover is about. */
+  private askSpot: mapboxgl.Marker | null = null;
+  /** Where the pointer is on the map, for the ? key. */
+  private pointer: mapboxgl.LngLat | null = null;
   private readonly terrainSourceId = 'noah-terrain-dem';
   private readonly defaultTerrainExaggeration = 1.8;
   constructor(
     private gaService: GoogleAnalyticsService,
     private mapService: MapService,
     private kyhService: KyhService,
-    private zone: NgZone
+    private zone: NgZone,
+    private host: ElementRef<HTMLElement>
   ) {}
 
   ngOnInit(): void {
     this.initMap();
+    this.initAskPopover();
 
     fromEvent(this.map, 'load')
       .pipe(takeUntil(this._unsub))
@@ -91,8 +115,135 @@ export class MapKyhComponent implements OnInit {
   ngOnDestroy(): void {
     this._unsub.next(null);
     this._unsub.complete();
+    this.askPopup?.remove();
+    this.askSpot?.remove();
     // Stop tracking the map so it is not re-lit after it is discarded.
     this.mapService.releaseMap(this.map);
+  }
+
+  /**
+   * The Ask popover, on desktop only, like the Ask tab that shows the
+   * answers. A click on the map opens it at that spot, and a click on the
+   * pin opens it for the pin. A double-click zooms instead, so it closes the
+   * popover.
+   */
+  private initAskPopover(): void {
+    this.map.on('click', (e) => {
+      if (!isDesktop()) {
+        return;
+      }
+
+      const pin = this.centerMarker?.getElement();
+      const onPin = !!pin && pin.contains(e.originalEvent.target as Node);
+      this.openAskPopover(onPin ? this.kyhService.center : e.lngLat, onPin);
+    });
+    this.map.on('dblclick', () => this.closeAskPopover(false));
+    this.map.on('mousemove', (e) => (this.pointer = e.lngLat));
+    this.map.on('mouseout', () => (this.pointer = null));
+  }
+
+  /** ? opens the Ask popover under the pointer, else at the map's centre. */
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
+    if (!this.map || !isDesktop() || !isAskShortcut(event)) {
+      return;
+    }
+
+    // Keeps the ? out of the question box, which takes the focus.
+    event.preventDefault();
+    this.openAskPopover(this.pointer || this.map.getCenter());
+  }
+
+  /** A click outside the map closes the popover. One on the map moves it. */
+  @HostListener('document:mousedown', ['$event'])
+  onDocumentMousedown(event: MouseEvent): void {
+    if (
+      this.askPopup?.isOpen() &&
+      !this.host.nativeElement.contains(event.target as Node)
+    ) {
+      this.closeAskPopover(false);
+    }
+  }
+
+  /**
+   * Shows the Ask popover at a spot, with the cursor in its question box.
+   * When it is already open, it moves there and keeps what was typed.
+   */
+  private openAskPopover(
+    point: { lng: number; lat: number },
+    onPin = false
+  ): void {
+    // A question is on its way: let it finish for its own spot.
+    if (this.askPopover.asking) {
+      return;
+    }
+
+    const lngLat: [number, number] = [point.lng, point.lat];
+    this.askPopover.showSpot({ lat: point.lat, lng: point.lng }, onPin);
+
+    // The pin marks its own point; any other spot gets a dot.
+    if (onPin) {
+      this.askSpot?.remove();
+    } else {
+      this.askSpot = (
+        this.askSpot ||
+        new mapboxgl.Marker({ element: createSpotDot(), anchor: 'center' })
+      )
+        .setLngLat(lngLat)
+        .addTo(this.map);
+    }
+
+    this.askPopup = (
+      this.askPopup ||
+      new mapboxgl.Popup({
+        className: 'noah-ask-popup',
+        closeButton: false,
+        closeOnClick: false,
+        focusAfterOpen: false,
+        maxWidth: 'none',
+        offset: 18,
+      })
+    )
+      .setLngLat(lngLat)
+      .setDOMContent(this.askPopover.host.nativeElement);
+    if (!this.askPopup.isOpen()) {
+      this.askPopup.addTo(this.map);
+    }
+    this.askPopover.focus();
+  }
+
+  /** Closes the Ask popover. Escape and × return the focus to the map. */
+  closeAskPopover(returnFocus: boolean): void {
+    if (!this.askPopup?.isOpen()) {
+      return;
+    }
+
+    this.askPopup.remove();
+    this.askSpot?.remove();
+    this.askPopover.reset();
+    if (returnFocus) {
+      this.map.getCanvas().focus();
+    }
+  }
+
+  /** After a question from the popover, which moves the pin to its spot. */
+  onAskedFromMap({ place, movedPin }: MapAskEvent): void {
+    this.gaService.event('ask_question', 'map_popover');
+    this.closeAskPopover(true);
+    if (movedPin) {
+      this.showCoordinates(place);
+    }
+  }
+
+  /** Shows the pin's coordinates in the corner of the map, as after a drag. */
+  private showCoordinates({ lat, lng }: { lat: number; lng: number }): void {
+    const coords = document.getElementById('coordinates');
+    if (!coords) {
+      return;
+    }
+
+    coords.style.display = 'block';
+    coords.innerHTML = `Lon: ${lng.toFixed(5)}<br />Lat: ${lat.toFixed(5)}`;
   }
 
   selectPlace(selectedPlace) {
@@ -400,14 +551,13 @@ export class MapKyhComponent implements OnInit {
         this.centerMarker.setLngLat(currentCoords);
       });
 
+    // Dragging the pin leaves an Ask popover about its old point behind.
+    this.centerMarker.on('dragstart', () => this.closeAskPopover(false));
+
     //start draggable marker
     this.centerMarker.on('dragend', async () => {
-      const coords = document.getElementById('coordinates');
       const lngLat = this.centerMarker.getLngLat();
-      coords.style.display = 'block';
-      coords.innerHTML = `Lon: ${lngLat.lng.toFixed(
-        5
-      )}<br />Lat: ${lngLat.lat.toFixed(5)}`;
+      this.showCoordinates(lngLat);
       await this.mapService.dragReverseGeocode(lngLat.lat, lngLat.lng);
       // Fly to the new center with a smooth animation
       this.map.flyTo({
@@ -570,6 +720,19 @@ export class MapKyhComponent implements OnInit {
       this.centerMarker = null; // Reset the marker
     }
   }
+}
+
+/** The page's desktop layout, the one with the Ask tab: 768px and wider. */
+function isDesktop(): boolean {
+  return window.matchMedia('(min-width: 768px)').matches;
+}
+
+/** The dot that marks the spot the Ask popover is about. */
+function createSpotDot(): HTMLElement {
+  const dot = document.createElement('div');
+  dot.className = 'noah-ask-spot';
+  dot.setAttribute('aria-hidden', 'true');
+  return dot;
 }
 
 type RawHazardType = 'lh' | 'fh' | 'ssh';

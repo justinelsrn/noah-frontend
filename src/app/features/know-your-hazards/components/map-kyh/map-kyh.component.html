@@ -1,5 +1,14 @@
 <div class="absolute top-0 left-0 w-full h-full" id="map-kyh"></div>
 
+<!-- Ask popover: a question box for a spot on the map (desktop only). It
+     stays hidden here; the map shows it in a popup at the spot. -->
+<div class="hidden">
+  <noah-map-ask-popover
+    (closed)="closeAskPopover(true)"
+    (asked)="onAskedFromMap($event)"
+  ></noah-map-ask-popover>
+</div>
+
 <!-- Map controls: the floating toolbar on the right edge of the map and the
      map style / lighting panel in the bottom-right corner. Shared with the
      playground and weather-updates maps. -->

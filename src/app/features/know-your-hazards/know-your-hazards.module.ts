@@ -18,6 +18,7 @@ import { LandslidesComponent } from './pages/landslides/landslides.component';
 import { StormSurgeComponent } from './pages/storm-surge/storm-surge.component';
 import { HazardButtonComponent } from './components/hazard-button/hazard-button.component';
 import { AskKatataganComponent } from './components/ask-katatagan/ask-katatagan.component';
+import { MapAskPopoverComponent } from './components/map-ask-popover/map-ask-popover.component';
 
 @NgModule({
   declarations: [
@@ -31,6 +32,7 @@ import { AskKatataganComponent } from './components/ask-katatagan/ask-katatagan.
     StormSurgeComponent,
     HazardButtonComponent,
     AskKatataganComponent,
+    MapAskPopoverComponent,
   ],
   imports: [CommonModule, KnowYourHazardsRoutingModule, SharedModule],
 })

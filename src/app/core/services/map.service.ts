@@ -459,15 +459,28 @@ export class MapService implements OnDestroy {
    */
   async dragReverseGeocode(lat: number, lng: number) {
     try {
-      const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${environment.mapbox.accessToken}`;
-      const response = await fetch(url);
-      const data = await response.json();
-      const address = data.features[0].place_name;
-      this.addressSubject.next(address);
+      const address = await this.addressAt(lat, lng);
+      this.showAddress(address);
       return address;
     } catch (error) {
       console.error(error);
       throw new Error('Unable to perform drag reverse geocoding');
     }
+  }
+
+  /**
+   * The street address of a point, looked up as a pin drop does, but without
+   * showing it in the search boxes. Rejects when the point has none.
+   */
+  async addressAt(lat: number, lng: number): Promise<string> {
+    const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${environment.mapbox.accessToken}`;
+    const response = await fetch(url);
+    const data = await response.json();
+    return data.features[0].place_name;
+  }
+
+  /** Shows an address in the search boxes, as a pin drop does. */
+  showAddress(address: string): void {
+    this.addressSubject.next(address);
   }
 }

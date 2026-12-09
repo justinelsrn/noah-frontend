@@ -99,6 +99,18 @@ describe('KatataganService', () => {
     expect(lastEntry<KatataganMessage>().status).toBe('error');
   });
 
+  it('tells the page about each new question, so it can show the answer', () => {
+    const asked: KatataganMessage[] = [];
+    service.asked$.subscribe((message) => asked.push(message));
+
+    service.send('   ');
+    askAndAnswer('Is it safe here?', agoncillo);
+
+    expect(asked.length).toBe(1);
+    expect(asked[0].question).toBe('Is it safe here?');
+    expect(asked[0].location).toEqual(agoncillo);
+  });
+
   it('ignores empty questions and can clear the conversation', () => {
     service.send('   ');
     expect(entries).toEqual([]);

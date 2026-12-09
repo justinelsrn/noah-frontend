@@ -33,6 +33,7 @@ export class BaseComponent implements OnInit, OnDestroy {
   activeTab: SidebarTab = 'nearby';
   private routeSub?: Subscription;
   private placeSub?: Subscription;
+  private askedSub?: Subscription;
 
   constructor(
     private kyhService: KyhService,
@@ -56,11 +57,18 @@ export class BaseComponent implements OnInit, OnDestroy {
     });
 
     this.trackPlaceChanges();
+
+    // A question asked elsewhere on the page, such as from the map's Ask
+    // popover, gets its answer in the Ask tab.
+    this.askedSub = this.katataganService.asked$.subscribe(() => {
+      this.activeTab = 'ask';
+    });
   }
 
   ngOnDestroy(): void {
     this.routeSub?.unsubscribe();
     this.placeSub?.unsubscribe();
+    this.askedSub?.unsubscribe();
   }
 
   /**

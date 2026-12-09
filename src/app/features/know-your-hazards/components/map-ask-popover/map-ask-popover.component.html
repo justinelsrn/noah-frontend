@@ -1,0 +1,161 @@
+<div
+  role="dialog"
+  aria-label="Ask Katatagan about this spot"
+  [attr.aria-busy]="asking"
+  data-testid="map-ask-popover"
+  class="w-96 max-w-full px-3 pt-3 pb-1.5 font-sans text-gray-700"
+  (keydown.escape)="closed.emit()"
+>
+  <form
+    class="flex items-center space-x-2"
+    (submit)="$event.preventDefault(); ask()"
+  >
+    <label for="map-ask-question" class="sr-only">
+      Ask Katatagan about this spot
+    </label>
+    <input
+      #questionInput
+      id="map-ask-question"
+      type="text"
+      maxlength="300"
+      autocomplete="off"
+      placeholder="Ask Katatagan about this spot"
+      aria-describedby="map-ask-place"
+      data-testid="map-ask-question"
+      [formControl]="questionCtrl"
+      [readonly]="asking"
+      class="
+        flex-1
+        min-w-0
+        h-11
+        px-3
+        border border-gray-400
+        rounded-lg
+        bg-white
+        text-base text-gray-700
+        focus:outline-none focus:border-primary focus:ring-2 focus:ring-blue-200
+      "
+    />
+    <button
+      type="submit"
+      data-testid="map-ask-submit"
+      [disabled]="!canAsk"
+      class="
+        flex-none flex
+        items-center
+        h-11
+        px-4
+        rounded-lg
+        bg-primary
+        text-base text-white
+        font-extrabold
+        hover:bg-blue-700
+        focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2
+        disabled:opacity-50 disabled:cursor-not-allowed
+      "
+    >
+      <svg
+        *ngIf="asking"
+        xmlns="http://www.w3.org/2000/svg"
+        class="animate-spin -ml-1 mr-1.5 h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M21 12a9 9 0 11-6.2-8.6" />
+      </svg>
+      {{ asking ? 'Asking…' : 'Ask' }}
+    </button>
+  </form>
+
+  <div class="mt-1.5 flex items-center">
+    <div class="flex-1 min-w-0 flex items-center" aria-live="polite">
+      <ng-container *ngIf="findingPlace; else placeFound">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="flex-none animate-spin h-4 w-4 text-primary"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12a9 9 0 11-6.2-8.6" />
+        </svg>
+        <p
+          id="map-ask-place"
+          data-testid="map-ask-place"
+          class="ml-2 min-w-0 truncate text-sm italic text-gray-600"
+        >
+          Finding this place…
+        </p>
+      </ng-container>
+      <ng-template #placeFound>
+        <span
+          *ngIf="!atPin"
+          aria-hidden="true"
+          class="flex-none ml-1 h-2.5 w-2.5 rounded-full bg-primary"
+          style="box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #bfdbfe"
+        ></span>
+        <span
+          *ngIf="atPin"
+          data-testid="map-ask-at-pin"
+          class="
+            flex-none
+            px-2
+            rounded-full
+            bg-gray-100
+            text-xs
+            font-extrabold
+            text-gray-700
+          "
+          >At the pin</span
+        >
+        <p
+          id="map-ask-place"
+          data-testid="map-ask-place"
+          class="ml-2 min-w-0 truncate text-sm text-gray-600"
+          [title]="placeName"
+        >
+          {{ placeName }}
+        </p>
+      </ng-template>
+    </div>
+    <button
+      type="button"
+      aria-label="Close"
+      data-testid="map-ask-close"
+      (click)="closed.emit()"
+      class="
+        flex-none
+        -mr-1.5
+        h-10
+        w-10
+        flex
+        items-center
+        justify-center
+        rounded-full
+        text-gray-600
+        hover:text-gray-900 hover:bg-gray-100
+        focus:outline-none focus:ring-2 focus:ring-primary
+      "
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="h-5 w-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  </div>
+</div>

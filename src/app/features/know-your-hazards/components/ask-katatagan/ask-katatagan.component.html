@@ -1,8 +1,23 @@
 <div *ngIf="items$ | async as items">
   <div class="pt-4 flex items-start justify-between">
-    <p class="text-sm text-gray-600">
+    <p class="text-sm text-gray-600" data-testid="ask-intro">
       Ask Katatagan about this spot. Questions use the pin's point until you
-      move it.
+      move it. To ask about another spot, click it on the map, or point at it
+      and press
+      <kbd
+        class="
+          inline-block
+          px-1.5
+          border border-gray-300
+          rounded
+          bg-white
+          font-sans
+          text-xs
+          font-extrabold
+          text-gray-700
+        "
+        >?</kbd
+      >.
     </p>
     <button
       *ngIf="items.length"

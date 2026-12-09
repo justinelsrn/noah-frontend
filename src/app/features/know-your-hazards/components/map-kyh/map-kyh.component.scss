@@ -136,3 +136,28 @@
     width: fit-content;
   }
 }
+
+/* The Ask popover: Mapbox adds its card and the dot on its spot outside this
+   template, so these rules reach them with ::ng-deep, inside this map only.
+   The card sits above the hazard legend. */
+:host ::ng-deep .noah-ask-popup {
+  z-index: 30;
+
+  .mapboxgl-popup-content {
+    padding: 0;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+}
+
+:host ::ng-deep .noah-ask-spot {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 3px solid #ffffff;
+  border-radius: 9999px;
+  background: #0066ff;
+  box-shadow: 0 0 0 10px rgba(0, 102, 255, 0.18);
+  pointer-events: none;
+}

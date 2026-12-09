@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '@env/environment';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { KatataganStorageService } from './katatagan-storage.service';
 
 /** The point a question is about (the map pin), with its place name if known. */
@@ -85,6 +85,14 @@ export class KatataganService {
    */
   readonly entries$ = this.entriesSubject.asObservable();
 
+  private askedSubject = new Subject<KatataganMessage>();
+
+  /**
+   * Each new question as it is asked, wherever on the page it came from,
+   * such as the map's Ask popover. The sidebar opens its Ask tab for it.
+   */
+  readonly asked$ = this.askedSubject.asObservable();
+
   constructor(
     private http: HttpClient,
     private storage: KatataganStorageService
@@ -123,6 +131,7 @@ export class KatataganService {
       message.askedAgain = true;
     }
     this.commit([...this.entriesSubject.value, message]);
+    this.askedSubject.next(message);
 
     this.ask(text, location).subscribe({
       next: (answer) => this.update(id, { status: 'done', answer }),

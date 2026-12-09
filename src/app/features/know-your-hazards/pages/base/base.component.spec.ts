@@ -6,10 +6,13 @@ import {
   ParamMap,
   Router,
 } from '@angular/router';
-import { KatataganService } from '@core/services/katatagan.service';
+import {
+  KatataganMessage,
+  KatataganService,
+} from '@core/services/katatagan.service';
 import { KyhService } from '@features/know-your-hazards/services/kyh.service';
 import { PH_DEFAULT_CENTER } from '@features/know-your-hazards/store/kyh.store';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 
 import { BaseComponent } from './base.component';
 
@@ -19,6 +22,7 @@ describe('BaseComponent', () => {
   let queryParams: BehaviorSubject<ParamMap>;
   let center: BehaviorSubject<{ lat: number; lng: number }>;
   let placeName: BehaviorSubject<string>;
+  let asked: Subject<KatataganMessage>;
   let katataganService: jasmine.SpyObj<KatataganService>;
 
   const el = (selector: string): HTMLElement =>
@@ -29,9 +33,11 @@ describe('BaseComponent', () => {
     queryParams = new BehaviorSubject(convertToParamMap({}));
     center = new BehaviorSubject({ lat: 14.6551, lng: 121.0687 });
     placeName = new BehaviorSubject('Magsaysay Ave');
+    asked = new Subject();
     katataganService = jasmine.createSpyObj<KatataganService>(
       'KatataganService',
-      ['changePlace']
+      ['changePlace'],
+      { asked$: asked.asObservable() }
     );
 
     await TestBed.configureTestingModule({
@@ -105,6 +111,30 @@ describe('BaseComponent', () => {
 
     component.onTabKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     expect(component.activeTab).toBe('about');
+  });
+
+  it('opens Ask Katatagan when a question is asked elsewhere, such as from the map', () => {
+    const question = (text: string): KatataganMessage => ({
+      kind: 'message',
+      id: 1,
+      question: text,
+      status: 'loading',
+      location: null,
+      askedAt: new Date(),
+    });
+    el('#kyh-tab-about').click();
+    fixture.detectChanges();
+
+    asked.next(question('Is this spot prone to flooding?'));
+    fixture.detectChanges();
+
+    expect(el('#kyh-tab-ask').getAttribute('aria-selected')).toBe('true');
+    expect(el('#kyh-panel-ask noah-ask-katatagan')).not.toBeNull();
+
+    fixture.destroy();
+    component.activeTab = 'nearby';
+    asked.next(question('Another?'));
+    expect(component.activeTab).toBe('nearby');
   });
 
   it('tells the conversation about each move of the pin once', async () => {

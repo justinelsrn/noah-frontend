@@ -59,6 +59,8 @@ const HAZARDS: { type: HazardType; name: string }[] = [
   standalone: false,
   selector: 'noah-ask-katatagan',
   templateUrl: './ask-katatagan.component.html',
+  // Grows with the tab, so the question box sits at the bottom of the sidebar.
+  host: { class: 'flex-1 flex flex-col' },
 })
 export class AskKatataganComponent implements OnInit, OnDestroy {
   /** Asks the sidebar to open the About tab, where the disclaimer lives. */

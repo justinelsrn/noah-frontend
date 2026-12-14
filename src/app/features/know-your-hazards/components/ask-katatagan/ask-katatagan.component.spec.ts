@@ -178,6 +178,14 @@ describe('AskKatataganComponent', () => {
     );
   });
 
+  it('hides the sample questions once the conversation has started', () => {
+    expect(el('[data-testid="kyh-sample-question"]')).not.toBeNull();
+
+    show([message(1, 'First?', magsaysay)]);
+
+    expect(el('[data-testid="kyh-sample-question"]')).toBeNull();
+  });
+
   it('shows each question with its reply, and marks sample replies', () => {
     show([
       message(1, 'First?', magsaysay, { status: 'loading', answer: undefined }),

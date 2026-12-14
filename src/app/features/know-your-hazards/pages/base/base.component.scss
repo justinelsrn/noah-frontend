@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+
+// On wide screens the sidebar is as tall as the screen, so its Ask Katatagan
+// tab can reach the bottom with its question box.
+@media (min-width: 768px) {
+  :host {
+    height: 100%;
+  }
+}

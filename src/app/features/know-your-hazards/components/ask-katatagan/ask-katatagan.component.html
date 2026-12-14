@@ -1,4 +1,5 @@
-<div *ngIf="items$ | async as items">
+<!-- Fills the tab to the bottom of the sidebar, with the question box last. -->
+<div *ngIf="items$ | async as items" class="flex-1 flex flex-col">
   <div class="pt-4 flex items-start justify-between">
     <p class="text-sm text-gray-600" data-testid="ask-intro">
       Ask Katatagan about this spot. Questions use the pin's point until you
@@ -38,8 +39,12 @@
     </button>
   </div>
 
-  <!-- SAMPLE QUESTIONS -->
-  <ul class="mt-2 list-none" aria-label="Sample questions">
+  <!-- SAMPLE QUESTIONS, until the conversation starts -->
+  <ul
+    *ngIf="!items.length"
+    class="mt-2 list-none"
+    aria-label="Sample questions"
+  >
     <li *ngFor="let question of sampleQuestions" class="py-1">
       <button
         type="button"
@@ -67,7 +72,7 @@
   </p>
 
   <!-- CONVERSATION -->
-  <div data-testid="conversation" class="mt-2 pb-4">
+  <div data-testid="conversation" class="flex-1 mt-2 pb-4">
     <ng-container *ngFor="let item of items; trackBy: trackById">
       <article
         *ngIf="item.kind === 'message'"

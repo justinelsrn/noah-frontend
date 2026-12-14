@@ -65,9 +65,13 @@
     *ngIf="sideBarMobile"
   ></div>
 
-  <!-- Desktop and Tablet View: Sidebar & Legend with scroll -->
+  <!-- Desktop and Tablet View: Sidebar & Legend with scroll. On wide
+       screens its left edge can be dragged, from its own width up to half
+       the screen. -->
   <div
+    [style.width.px]="sidebarWidthPx"
     class="
+      md:flex-none
       bg-gray-50
       md:bottom-0
       bottom-8
@@ -90,6 +94,37 @@
     "
     [style.display]="!sideBarMobile && !desktopView ? 'none' : null"
   >
+    <!-- Resize handle, on wide screens only -->
+    <div
+      *ngIf="desktopView"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize the sidebar"
+      tabindex="0"
+      data-testid="sidebar-resize-handle"
+      [attr.aria-valuenow]="sidebarWidthPx ?? sidebarMinWidth"
+      [attr.aria-valuemin]="sidebarMinWidth"
+      [attr.aria-valuemax]="sidebarMaxWidth"
+      title="Drag to resize. Double-click to reset."
+      (pointerdown)="startResize($event)"
+      (keydown)="onResizeKey($event)"
+      (dblclick)="resetSidebarWidth()"
+      class="
+        absolute
+        top-0
+        left-0
+        z-50
+        h-full
+        w-2
+        cursor-col-resize
+        touch-none
+        hover:bg-blue-200
+        focus:outline-none
+        focus-visible:bg-blue-300
+      "
+      [ngClass]="{ 'bg-blue-300': resizing }"
+    ></div>
+
     <!-- Hide Sidebar Button -->
     <div
       class="fixed z-50 md:hidden right-2 items-center mt-5"

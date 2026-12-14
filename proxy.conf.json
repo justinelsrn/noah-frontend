@@ -1,0 +1,8 @@
+{
+  "/katatagan-api": {
+    "target": "http://localhost:8790",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/katatagan-api": "/api/v1" }
+  }
+}

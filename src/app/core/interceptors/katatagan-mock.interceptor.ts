@@ -7,22 +7,20 @@ import {
 } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {
-  KatataganAnswer,
-  KatataganAskRequest,
+  chatUrl,
+  KatataganChatRequest,
+  KatataganChatResponse,
 } from '@core/services/katatagan.service';
+import { environment } from '@env/environment';
 import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
-
-/** Requests to URLs that start with this prefix never leave the browser. */
-export const KATATAGAN_MOCK_API_PREFIX = '/mock-api/katatagan/';
 
 const MOCK_DELAY_MS = 600;
 
 /**
- * Stands in for the Katatagan API until the real service is ready.
- * It answers any request under `/mock-api/katatagan/` with a sample reply.
- * To use the real service, change `katatagan.askUrl` in the environment
- * files; this interceptor then lets those requests through untouched.
+ * Stands in for the Katatagan API when `environment.katatagan.useMock` is
+ * true. It answers `POST {apiUrl}/chat` in the browser with a sample reply
+ * in the API's shape. With the flag off it lets every request through.
  */
 @Injectable()
 export class KatataganMockInterceptor implements HttpInterceptor {
@@ -30,19 +28,36 @@ export class KatataganMockInterceptor implements HttpInterceptor {
     req: HttpRequest<unknown>,
     next: HttpHandler
   ): Observable<HttpEvent<unknown>> {
-    if (!req.url.startsWith(KATATAGAN_MOCK_API_PREFIX)) {
+    if (
+      !environment.katatagan.useMock ||
+      req.method !== 'POST' ||
+      req.url !== chatUrl()
+    ) {
       return next.handle(req);
     }
 
-    const { question } = (req.body || {}) as Partial<KatataganAskRequest>;
-    const body: KatataganAnswer = {
-      question: question || '',
+    const { location } = (req.body || {}) as Partial<KatataganChatRequest>;
+    const body: KatataganChatResponse = {
+      mode: 'generated',
+      language: 'en',
+      location: {
+        psgc: location || '',
+        name: '[Place name]',
+        level: 'barangay',
+      },
+      answer_scope: {
+        psgc: location || '',
+        name: '[Place name]',
+        level: 'barangay',
+      },
       answer:
-        '[Sample answer. Katatagan will answer this question here, using official sources.]',
+        '[Sample answer. Katatagan will answer this question here, using official sources.] [1][2]',
       sources: [
-        { title: '[Agency]: [report or hazard map title], [date]' },
-        { title: '[Agency]: [report or advisory title], [date]' },
+        { id: 1, title: '[Document title]', page: 1, year: '[year]' },
+        { id: 2, title: '[Document title]', page: 2, year: '[year]' },
       ],
+      llm_note: null,
+      api_version: '1.0',
       isMock: true,
     };
 

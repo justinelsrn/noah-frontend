@@ -1,5 +1,6 @@
 import {
   HTTP_INTERCEPTORS,
+  HttpClient,
   provideHttpClient,
   withInterceptorsFromDi,
 } from '@angular/common/http';
@@ -9,20 +10,21 @@ import {
 } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import {
-  KatataganAnswer,
-  KatataganService,
+  chatUrl,
+  KatataganChatResponse,
 } from '@core/services/katatagan.service';
 import { environment } from '@env/environment';
 
-import {
-  KATATAGAN_MOCK_API_PREFIX,
-  KatataganMockInterceptor,
-} from './katatagan-mock.interceptor';
+import { KatataganMockInterceptor } from './katatagan-mock.interceptor';
 
 describe('KatataganMockInterceptor', () => {
-  let service: KatataganService;
+  let http: HttpClient;
   let httpMock: HttpTestingController;
-  const originalUrl = environment.katatagan.askUrl;
+  const originalUseMock = environment.katatagan.useMock;
+  const body = {
+    question: 'What hazards affect this area?',
+    location: '1380900010',
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -36,40 +38,46 @@ describe('KatataganMockInterceptor', () => {
         },
       ],
     });
-    service = TestBed.inject(KatataganService);
+    http = TestBed.inject(HttpClient);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    environment.katatagan.askUrl = originalUrl;
+    environment.katatagan.useMock = originalUseMock;
     httpMock.verify();
   });
 
-  it('answers the mock URL with a sample reply, without a network call', fakeAsync(() => {
-    environment.katatagan.askUrl = `${KATATAGAN_MOCK_API_PREFIX}ask`;
-    let answer: KatataganAnswer;
+  it('answers the chat API with a sample reply when the mock is on', fakeAsync(() => {
+    environment.katatagan.useMock = true;
+    let reply: KatataganChatResponse;
 
-    service.ask('What hazards affect this area?').subscribe((a) => {
-      answer = a;
-    });
+    http
+      .post<KatataganChatResponse>(chatUrl(), body)
+      .subscribe((r) => (reply = r));
     tick(1000);
 
-    expect(answer.question).toBe('What hazards affect this area?');
-    expect(answer.isMock).toBeTrue();
+    expect(reply.isMock).toBeTrue();
+    expect(reply.mode).toBe('generated');
+    expect(reply.location.psgc).toBe('1380900010');
+    expect(reply.sources.length).toBe(2);
     httpMock.expectNone(() => true);
   }));
 
-  it('lets requests to a real URL through', () => {
-    environment.katatagan.askUrl = 'https://example.org/ask';
+  it('lets the chat request through to the API when the mock is off', () => {
+    environment.katatagan.useMock = false;
 
-    service.ask('What hazards affect this area?').subscribe();
+    http.post(chatUrl(), body).subscribe();
 
-    const req = httpMock.expectOne('https://example.org/ask');
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({
-      question: 'What hazards affect this area?',
-      location: null,
-    });
-    req.flush({ question: '', answer: '', sources: [] });
+    const req = httpMock.expectOne(chatUrl());
+    expect(req.request.body).toEqual(body);
+    req.flush({ mode: 'refusal', answer: '', sources: [] });
+  });
+
+  it('lets other requests through even when the mock is on', () => {
+    environment.katatagan.useMock = true;
+
+    http.get('https://example.org/other').subscribe();
+
+    httpMock.expectOne('https://example.org/other').flush({});
   });
 });

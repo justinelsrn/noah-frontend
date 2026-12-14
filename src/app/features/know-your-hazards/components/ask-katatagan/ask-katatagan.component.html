@@ -167,18 +167,34 @@
             *ngIf="item.message.status === 'error'"
             class="mt-1 text-sm text-gray-700"
           >
-            Katatagan could not answer right now. Please try again.
+            {{
+              item.message.error ||
+                'Katatagan could not answer right now. Please try again.'
+            }}
           </p>
-          <p
+          <!-- The answer keeps its lines, list dashes and [n] markers, which
+               point to the numbered sources. -->
+          <div
             *ngIf="item.message.answer as answer"
+            data-testid="answer"
             class="mt-1 text-sm"
             [ngClass]="item.earlier ? 'text-gray-600' : 'text-gray-700'"
           >
-            {{ answer.answer }}
-          </p>
+            <p *ngFor="let line of answerLines(answer.answer)" class="mt-1">
+              {{ line }}
+            </p>
+          </div>
         </div>
 
         <ng-container *ngIf="item.message.answer as answer">
+          <!-- The answer covers the whole city, not the pin's barangay. -->
+          <p
+            *ngIf="answer.scopeNote"
+            data-testid="scope-note"
+            class="mt-2 text-xs text-gray-600"
+          >
+            {{ answer.scopeNote }}
+          </p>
           <ng-container *ngIf="answer.sources?.length">
             <!-- Answers about earlier places fold their sources. -->
             <button
@@ -223,7 +239,7 @@
                   *ngFor="let source of answer.sources; let i = index"
                   class="mt-1"
                 >
-                  {{ i + 1 }}.
+                  [{{ source.id || i + 1 }}]
                   <a
                     *ngIf="source.url; else sourceTitle"
                     [href]="source.url"
@@ -232,11 +248,23 @@
                     class="text-primary underline"
                     >{{ source.title }}</a
                   >
-                  <ng-template #sourceTitle>{{ source.title }}</ng-template>
+                  <ng-template #sourceTitle>{{ source.title }}</ng-template
+                  ><ng-container *ngIf="source.page"
+                    >, p. {{ source.page }}</ng-container
+                  ><ng-container *ngIf="source.year">
+                    ({{ source.year }})</ng-container
+                  >
                 </li>
               </ol>
             </div>
           </ng-container>
+          <p
+            *ngIf="answer.note"
+            data-testid="answer-note"
+            class="mt-2 text-xs text-gray-600"
+          >
+            {{ answer.note }}
+          </p>
           <p *ngIf="answer.isMock" class="mt-2 text-xs text-gray-600">
             Sample reply from a test service. Katatagan is not connected yet.
           </p>
@@ -321,7 +349,7 @@
   <!-- CHAT BOX -->
   <form
     (submit)="$event.preventDefault(); ask(questionCtrl.value)"
-    class="sticky bottom-0 -mx-2 px-2 pt-2 pb-3 bg-gray-50"
+    class="sticky bottom-0 -mx-2 px-2 pt-2 pb-3 bg-[#EFF6FF]"
   >
     <div
       class="

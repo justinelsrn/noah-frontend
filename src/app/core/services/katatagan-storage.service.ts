@@ -156,6 +156,9 @@ function fromStored(entry: StoredEntry): KatataganEntry {
   if (entry.askedAgain) {
     message.askedAgain = true;
   }
+  if (entry.error) {
+    message.error = entry.error;
+  }
   return message;
 }
 
@@ -190,6 +193,7 @@ function isStoredEntry(value: unknown): value is StoredEntry {
     (entry.location === null || isPlace(entry.location)) &&
     Number.isFinite(entry.askedAt) &&
     (entry.answer === undefined || isAnswer(entry.answer)) &&
+    (entry.error === undefined || typeof entry.error === 'string') &&
     (entry.status !== 'done' || !!entry.answer)
   );
 }

@@ -149,6 +149,14 @@ export class AskKatataganComponent implements OnInit, OnDestroy {
     this.katataganService.clear();
   }
 
+  /** The answer's lines, without the blank ones. */
+  answerLines(answer: string): string[] {
+    return (answer || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+  }
+
   trackById(_: number, item: ConversationItem): number {
     return item.id;
   }

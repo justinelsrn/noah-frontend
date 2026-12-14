@@ -15,9 +15,18 @@ export const environment = {
   },
   gaTag: 'G-XXQTRHXBW3',
   katatagan: {
-    // Mock API for now. Requests under /mock-api/katatagan/ are answered in
-    // the browser by KatataganMockInterceptor. Put the real URL here later.
-    askUrl: '/mock-api/katatagan/ask',
+    // The Katatagan chat API (prototype_noah_rag), up to and including /api/v1.
+    // In development, ng serve proxies /katatagan-api to the API on
+    // http://localhost:8790 (see proxy.conf.json), so no CORS setup is needed.
+    apiUrl: '/katatagan-api',
+    // true answers questions in the browser with sample replies
+    // (KatataganMockInterceptor), for working without the API running.
+    useMock: false,
+    // true lets the API write AI summaries (when its server has an LLM
+    // configured); false asks for quoted (extractive) answers only.
+    useLlm: true,
+    // NOAH's barangay tileset, which gives the PSGC code of a map point.
+    barangays: { tileset: 'upri-noah.ph_brgy_tls', layer: 'ph_brgy_pop' },
   },
 };
 

@@ -15,6 +15,7 @@
     "lint": "ng lint",
     "build:prod": "cross-env NODE_ENV=production ng build --configuration production && cp $(pwd)/.netlify/_redirects $(pwd)/dist/noah-frontend/_redirects",
     "build-noah-ph": "cross-env NODE_ENV=production ng build -c=noahPH && cp $(pwd)/.netlify/_redirects $(pwd)/dist/noah-frontend/_redirects",
+    "build-katatagan": "ng build --configuration katatagan",
     "version": "conventional-changelog -p angular -i CHANGELOG.md -s && git add CHANGELOG.md"
   },
   "dependencies": {

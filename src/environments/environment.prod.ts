@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
   mapbox: {
-    accessToken: 'pk.eyJ1IjoidXByaS1ub2FoIiwiYSI6ImNsZXc1am1hbzBkZ3Yzc280dHVrdHFpZ2MifQ.J13CArZfpEsGLzxXGOJQ7w',
+    accessToken: '',
     styles: {
       terrain: 'mapbox://styles/upri-noah/ckupb1t4ybxq517s530madpso',
       satellite: 'mapbox://styles/upri-noah/ckupb79jmahqr17loikd0hcwi',
@@ -13,10 +13,10 @@ export const environment = {
     // The Katatagan chat API, up to and including /api/v1, such as
     // 'https://<katatagan-host>/api/v1'. Its operator must add this site's
     // origin to KATATAGAN_CORS_ORIGINS. Until it is hosted, the mock answers.
-    apiUrl: 'https://katatagan-backend.onrender.com/api/v1',
+    apiUrl: '/katatagan-api',
     // true answers questions in the browser with sample replies
     // (KatataganMockInterceptor). Set it to false once apiUrl is real.
-    useMock: false,
+    useMock: true,
     // true lets the API write AI summaries (when its server has an LLM
     // configured); false asks for quoted (extractive) answers only.
     useLlm: true,
